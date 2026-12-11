@@ -16,7 +16,21 @@ const uiSettings = [
   { name: 'vitest-ui_splitpanes-detailSizes', value: '[100,0]' },
 ]
 
+// The packages the example pages import. Listed up front, so Vite bundles them before the first test: found during a run, they make
+// Vite reload the page mid-test ("Vite unexpectedly reloaded a test") and the first test of a cold run can fail. Keep this list in step
+// with the bare imports in examples/*.
+const pageDependencies = [
+  '@citolab/qti-components',
+  '@citolab/qti-components/corrections',
+  '@citolab/qti-components/corrections-css',
+  '@citolab/qti-components/qti-base',
+  '@citolab/qti-components/qti-test/plugin-api',
+  '@qti-components/extended',
+  '@lit/context',
+]
+
 export default defineConfig({
+  optimizeDeps: { include: pageDependencies },
   test: {
     include: ['tests/**/*.test.ts'],
     provide: { stepDelay },

@@ -169,7 +169,7 @@
         <template>
           <div class="flex flex-wrap items-center gap-3 px-1">
             <test-end-attempt class="[--test-button-background-color:var(--qc-color-primary)] [--test-button-color:var(--qc-color-primary-content)] [--test-button-border-color:var(--qc-color-primary)] [--test-button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--test-button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
-            <span class="text-sm font-bold text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.maxAttempts > 0 ? activeItem.maxAttempts : '∞' }}</span>
+            <span class="text-sm font-bold text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.sessionControl.maxAttempts > 0 ? activeItem.sessionControl.maxAttempts : '∞' }}</span>
             <template type="if" if="{{ activeItem.numAttempts > 0 && activeItem.optimal }}">
               <span class="badge-flash rounded-full bg-good/15 px-3 py-1 text-sm font-semibold text-good"><i class="bi bi-check-lg me-1"></i>Goed</span>
             </template>
