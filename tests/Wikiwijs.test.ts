@@ -1,0 +1,192 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { pause } from './pause'
+import { closeFrame, openPage, until, type QtiTest } from './frame'
+
+/**
+ * The wikiwijs example: the formative flow of Wikiwijs Toetsen (Kennisnet's oefentoets) on the Kennisnet Demonstratietoets, driven
+ * through the real controls: Starten, an answer, Nakijken, Volgende, the candidate's own grade, Resultaat and the review.
+ *
+ * Nakijken going away and Volgende being held are CSS (`display: none`, `pointer-events: none`) read from markers the page's
+ * `<test-stamp>` renders, so the checks below read the computed style, not `disabled`.
+ */
+
+afterEach(closeFrame)
+
+type Item = HTMLElement & { disabled?: boolean }
+
+async function openWikiwijs() {
+  const { doc } = await openPage('examples/wikiwijs/index.html')
+  const win = doc.defaultView!
+  const qtiTest = doc.querySelector('qti-test') as QtiTest
+  const current = () => qtiTest.state?.session?.navItemRefId
+  const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  const style = (el: Element) => win.getComputedStyle(el)
+  const nakijken = () => doc.querySelector('test-end-attempt') as HTMLElement & { disabled?: boolean }
+  const volgende = () => doc.querySelector('test-next') as HTMLElement
+
+  /** Nakijken is on screen (not hidden by the page because the answer is right or graded). */
+  const canCheck = () => style(nakijken()).display !== 'none'
+  /** Volgende is held by the page until the question is checked. */
+  const nextLocked = () => style(volgende()).pointerEvents === 'none'
+  /** The alert under the question, as text. */
+  const alert = () =>
+    Array.from(doc.querySelectorAll<HTMLElement>('#state .alert[role="alert"]')).find(a => style(a).display !== 'none')?.textContent?.trim() ?? ''
+
+  const click = async (el: HTMLElement) => {
+    await pause()
+    el.click()
+  }
+
+  /** Starten: the first question. */
+  const start = async () => {
+    const button = await until(() => doc.querySelector<HTMLElement>('test-item-link.primary'), 'no Starten')
+    await click(button)
+    await until(() => doc.documentElement.dataset.view === 'item' && item(), 'Starten opened no question')
+  }
+
+  /** Click something inside the question on screen. */
+  const choose = async (selector: string) => {
+    const el = await until(() => item()?.querySelector<HTMLElement>(selector), `${selector} not found on ${current()}`)
+    await click(el)
+  }
+
+  /** Nakijken, then wait for the alert or the grading of the checked question. */
+  const check = async () => {
+    await until(() => canCheck() && !nakijken().hasAttribute('disabled'), `Nakijken not available on ${current()}`)
+    const before = attempts()
+    await click(nakijken())
+    await until(() => attempts() > before, `Nakijken did not end an attempt on ${current()}`)
+  }
+
+  /** The numAttempts of the question on screen, from the saved state. */
+  const attempts = () => {
+    const saved = qtiTest.state as unknown as { test: { items: { identifier: string; variables: { identifier: string; value: unknown }[] }[] } }
+    const variables = saved.test.items.find(i => i.identifier === current())?.variables ?? []
+    return Number(variables.find(v => v.identifier === 'numAttempts')?.value ?? 0)
+  }
+
+  /** Open a question from the list (the dropdown under 1536px). */
+  const open = async (id: string) => {
+    const link = doc.querySelector<HTMLElement>(`#dropdown test-item-link[item-id="${id}"]`)!
+    await click(link)
+    await until(() => current() === id && item()?.getAttribute('identifier') === id && doc.documentElement.dataset.view === 'item', `${id} did not open`)
+  }
+
+  /** The candidate's marks inside the question: the verdict states the interactions carry. */
+  const marked = (selector: string, verdict: 'correct' | 'incorrect' | 'partial') => {
+    const el = item()?.querySelector(selector)
+    return !!el?.matches(`:state(candidate-${verdict})`)
+  }
+
+  await until(item, 'no item on screen')
+  // the test's own first navigation has ended (the page puts its id in the address bar)
+  await until(() => win.location.hash === '#/ITEM001', 'the first navigation did not end')
+  return { doc, win, qtiTest, current, item, nakijken, volgende, canCheck, nextLocked, alert, start, choose, check, open, marked, click, style }
+}
+
+const choice = (id: string) => `qti-simple-choice[identifier="${id}"]`
+const NOT_RIGHT = 'Je antwoord is niet goed. Pas je antwoord aan en probeer nog eens.'
+
+test('wikiwijs: wrong, wrong again, then right; Nakijken goes once the answer is right', async () => {
+  const w = await openWikiwijs()
+  await w.start()
+  expect(w.current()).toBe('ITEM001')
+
+  await w.choose(choice('choice1'))
+  await w.check()
+  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  expect(w.canCheck(), 'a wrong answer may be checked again').toBe(true)
+
+  // The same wrong answer, checked again: the same alert, Nakijken stays
+  await w.check()
+  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  expect(w.canCheck()).toBe(true)
+
+  await w.choose(choice('choice3'))
+  await w.check()
+  await vi.waitFor(() => expect(w.alert()).toContain('Goed gedaan!'))
+  await vi.waitFor(() => expect(w.canCheck(), 'Nakijken is gone once SCORE reaches MAXSCORE').toBe(false))
+  expect(w.nextLocked()).toBe(false)
+})
+
+test('wikiwijs: Volgende is locked until the question is checked, and again after a change', async () => {
+  const w = await openWikiwijs()
+  // Start shows the test's own instruction (its rubric block)
+  await vi.waitFor(() => expect(w.doc.querySelector('#instructie qti-rubric-block')?.textContent).toContain('Welkom bij de Kennisnet Demonstratietoets'))
+  await w.start()
+  await vi.waitFor(() => expect(w.nextLocked(), 'not checked yet').toBe(true))
+
+  await w.choose(choice('choice1'))
+  expect(w.nextLocked()).toBe(true)
+  await w.check()
+  await vi.waitFor(() => expect(w.nextLocked(), 'checked').toBe(false))
+  await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect'), 'the wrong choice is marked').toBe(true))
+
+  // A changed answer: the marks and the alert go, Volgende waits for the next Nakijken
+  await w.choose(choice('choice2'))
+  await vi.waitFor(() => expect(w.nextLocked(), 'changed since the check').toBe(true))
+  expect(w.alert()).toBe('')
+  expect(w.marked(choice('choice1'), 'incorrect')).toBe(false)
+  expect(w.marked(choice('choice2'), 'incorrect')).toBe(false)
+
+  await w.check()
+  await vi.waitFor(() => expect(w.nextLocked()).toBe(false))
+  await vi.waitFor(() => expect(w.marked(choice('choice2'), 'incorrect')).toBe(true))
+})
+
+test('wikiwijs: the candidate grades the open question, and the marks follow the grade', async () => {
+  const w = await openWikiwijs()
+  await w.start()
+  await w.open('ITEM005')
+
+  const essay = 'qti-extended-text-interaction'
+  const textarea = await until(() => w.item()?.querySelector(essay)?.shadowRoot?.querySelector('textarea'), 'no textarea')
+  textarea.value = 'Zon en wind vullen elkaar aan: als het niet waait, schijnt vaak de zon.'
+  textarea.dispatchEvent(new Event('change', { bubbles: true }))
+  await w.check()
+
+  // Not graded yet: no verdict, Volgende waits for the grade, Nakijken has made way for the grading
+  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('#state [data-grade]')).find(b => b.textContent === label), `no "${label}"`)
+  await grade('Helemaal juist')
+  expect(w.alert()).toBe('')
+  expect(w.nextLocked()).toBe(true)
+  expect(w.canCheck()).toBe(false)
+
+  await w.click(await grade('Deels juist'))
+  await vi.waitFor(() => expect(w.alert()).toContain('nog niet helemaal'))
+  await vi.waitFor(() => expect(w.marked(essay, 'partial')).toBe(true))
+  expect(w.nextLocked()).toBe(false)
+
+  await w.click(await grade('Helemaal juist'))
+  await vi.waitFor(() => expect(w.alert()).toContain('Goed gedaan!'))
+  await vi.waitFor(() => expect(w.marked(essay, 'correct')).toBe(true))
+  expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('true')
+})
+
+test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, marked, with the answer key', async () => {
+  const w = await openWikiwijs()
+  await w.start()
+  await w.choose(choice('choice1')) // ITEM001, wrong
+  await w.check()
+  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  await w.open('ITEM002')
+
+  const resultaat = w.doc.querySelector<HTMLElement>('#dropdown [data-show="resultaat"]')!
+  await w.click(resultaat)
+  await until(() => w.doc.documentElement.dataset.view === 'resultaat' && 'review' in w.doc.documentElement.dataset, 'Resultaat did not end the practice')
+  const summary = w.doc.querySelector('.only-resultaat p')!.textContent!.replace(/\s+/g, ' ')
+  expect(summary).toContain('Je hebt 0 van de 17 vragen goed, en 16 niet nagekeken.')
+
+  const link = w.doc.querySelector<HTMLElement>('.only-resultaat test-item-link[item-id="ITEM001"]')!
+  await w.click(link)
+  await until(() => w.current() === 'ITEM001' && w.item()?.getAttribute('identifier') === 'ITEM001' && w.doc.documentElement.dataset.view === 'item', 'ITEM001 did not open')
+
+  const item = w.item()!
+  await vi.waitFor(() => expect(item.disabled, 'locked in review').toBe(true))
+  await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect')).toBe(true))
+  // The full answer key: a filled-in copy of the interaction next to the candidate's
+  await vi.waitFor(() => expect(item.querySelectorAll('qti-choice-interaction').length).toBe(2))
+  expect(w.alert()).toBe('Je antwoord is niet goed. Het goede antwoord staat eronder.')
+  expect(w.canCheck(), 'no Nakijken in review').toBe(false)
+  expect(w.nextLocked()).toBe(false)
+})
