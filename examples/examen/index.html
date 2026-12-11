@@ -59,14 +59,15 @@
     //  - instructions: this test has none
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link (the examen navigates by section)
-    //  - scoring: auto-score-items on <test-navigation> scores every answer silently; Inleveren only shows an overview
+    //  - scoring: auto-score-items on <test-navigation> scores every answer silently; the scores are held until the part is submitted (<test-submit> in the dialog)
     //  - reading texts: the second script puts each qti-assessment-stimulus-ref text in the column next to the questions
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that section
     const test = document.querySelector("qti-test"), KEY = "examen";
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    // The first navigation opens the restored position; a link in the address bar wins over that
+    // The first navigation opens the restored position; a link in the address bar wins over that. start-at names an item-ref, and this page's
+    // links are sections (navigate="section"), so here the link is still followed with navigateTo
     let first = true;
     test.addEventListener("qc-test-navigated", (e) => {
       const wanted = first && location.hash.slice(2);
@@ -112,7 +113,7 @@
 <!--
   EXAMEN: een centraal examen op school (nonlinear + simultaneous, 3 opgaven).
   Template: de tekst (qti-assessment-stimulus-ref) links en blijft staan, de vragen rechts. Links de opgaven met het aantal vragen en bladwijzers; elke vraag heeft een bladwijzer (test-bookmark) en een markering als hij gezet is.
-  navigate="section": een hele opgave tegelijk. Scoren gebeurt op de achtergrond; Inleveren toont de score.
+  navigate="section": een hele opgave tegelijk. Scoren gebeurt op de achtergrond; de score is er pas na Inleveren (submit).
 -->
 <body>
   <qti-test navigate="section" src="../../examen/depitems/kb-en-25-examenvariant.xml">
@@ -248,23 +249,31 @@
       <!-- Overzicht: statistics from the state of the test (the stamp context), no code. A full report comes later. -->
       <dialog id="results" class="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-5 overflow-y-auto p-6">
-          <h2 class="text-xl font-bold">Ingeleverd</h2>
-          <test-stamp>
+          <test-stamp class="flex flex-col gap-5">
             <template>
-              <div class="grid grid-cols-3 gap-3 text-center">
+              <!-- A simultaneous part holds the scores until it is submitted: before that the overview shows answered or not, after it the scores -->
+              <h2 class="text-xl font-bold">{{ activeTestpart.items.some((i) => i.numAttempts > 0) ? 'Ingeleverd' : 'Inleveren' }}</h2>
+              <div class="grid {{ activeTestpart.items.some((i) => i.numAttempts > 0) ? 'grid-cols-3' : 'grid-cols-2' }} gap-3 text-center">
                 <div class="rounded-field bg-page p-3">
                   <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.index && (i.valid && !i.isDefaultResponse)).length }} / {{ activeTestpart.items.filter((i) => i.index).length }}</p>
                   <p class="text-sm text-ink/60">beantwoord</p>
                 </div>
-                <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
-                  <p class="text-sm text-ink/60">helemaal goed</p>
-                </div>
+                <template type="if" if="{{ activeTestpart.items.some((i) => i.numAttempts > 0) }}">
+                  <div class="rounded-field bg-page p-3">
+                    <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
+                    <p class="text-sm text-ink/60">helemaal goed</p>
+                  </div>
+                </template>
                 <div class="rounded-field bg-page p-3">
                   <p class="text-2xl font-bold tabular-nums">{{ (test.plugins.bookmarks || []).length }}</p>
                   <p class="text-sm text-ink/60">met bladwijzer</p>
                 </div>
               </div>
+
+              <template type="if" if="{{ !activeTestpart.items.some((i) => i.numAttempts > 0) }}">
+                <p class="text-sm text-ink/60">Je ziet je punten nadat je hebt ingeleverd. Daarna kun je niet meer wijzigen.</p>
+                <test-submit class="self-end">Inleveren</test-submit>
+              </template>
 
               <table class="w-full text-left text-sm">
                 <thead><tr class="border-b border-line text-ink/60"><th class="py-2 pr-3 font-medium">#</th><th class="py-2 pr-3 font-medium">Vraag</th><th class="py-2 pr-3 font-medium">Antwoord</th><th class="py-2 text-right font-medium">Bladwijzer</th></tr></thead>
@@ -274,8 +283,8 @@
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
                       <td class="py-2 pr-3">{{ item.title || item.identifier }}</td>
                       <td class="py-2 pr-3">
-                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
-                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
+                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : !(item.numAttempts > 0) ? 'bg-brand/15 text-brand' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
+                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : !(item.numAttempts > 0) ? 'beantwoord' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
                         </span>
                       </td>
                       <td class="py-2 text-right">{{ (test.plugins.bookmarks || []).includes(item.identifier) ? '★' : '–' }}</td>

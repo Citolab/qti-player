@@ -78,7 +78,7 @@
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
     //  - where instructions go: qc-item-rubric-placement (optional; here a modal dialog over the page that the candidate closes; without it they show above the item, inside the card)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
-    //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link
+    //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
     //  - feedback: qc-feedback-show (cancelable) lets the host show the inline feedback itself
 
@@ -86,14 +86,9 @@
     const test = document.querySelector("qti-test"), KEY = "formatief";
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    // The first navigation opens the restored position; a link in the address bar wins over that
-    let first = true;
-    test.addEventListener("qc-test-navigated", (e) => {
-      const wanted = first && location.hash.slice(2);
-      first = false;
-      if (wanted && wanted !== e.detail.id) test.navigateTo("item", wanted);
-      else history.replaceState(null, "", `#/${e.detail.id}`);
-    });
+    // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position (a linear part ignores it)
+    if (location.hash) test.startAt = location.hash.slice(2);
+    test.addEventListener("qc-test-navigated", (e) => history.replaceState(null, "", `#/${e.detail.id}`));
     // Feedback per choice (qti-feedback-inline): the host takes it over (preventDefault keeps the default hidden)
     // and shows a copy of its content at the same place, animated. The copies go at the next Nakijken.
     const pops = new Set();

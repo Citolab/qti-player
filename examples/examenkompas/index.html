@@ -97,7 +97,7 @@
     // This page is the host. The components do the QTI; the host decides:
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
-    //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link
+    //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: auto-score-items scores every answer silently; the open questions (external-scored="human") get their points from the
     //    Punten buttons (test-scoring-buttons) in the Nakijken view (test-view-toggle)
     //  - the correct answer: the corrections build of the components; "Goede antwoord" (test-show-correct-response) marks it in the question
@@ -126,13 +126,9 @@
     // Restore and deep link: the state (answers, position, bookmarks, zoom) is kept in sessionStorage, #/<id> opens that question
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    let first = true;
-    test.addEventListener("qc-test-navigated", (e) => {
-      const wanted = first && location.hash.slice(2);
-      first = false;
-      if (wanted && wanted !== e.detail.id) test.navigateTo("item", wanted);
-      else history.replaceState(null, "", `#/${e.detail.id}`);
-    });
+    // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position (a linear part ignores it)
+    if (location.hash) test.startAt = location.hash.slice(2);
+    test.addEventListener("qc-test-navigated", (e) => history.replaceState(null, "", `#/${e.detail.id}`));
     // Nakijken: the view decides what the toolbar shows (html[data-view="scorer"] in the markup below)
     test.addEventListener("qc-test-switch-view", (e) => (document.documentElement.dataset.view = e.detail));
     // The question list closes once a question is chosen from it

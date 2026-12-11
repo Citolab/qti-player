@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until } from './frame'
+import { closeFrame, openPage, until, type QtiTest } from './frame'
 
 /**
  * The cookbook: the shell with its toolbar, and every example as a page of its own.
@@ -94,6 +94,20 @@ test('examen: three opgaven, handing in shows the overview', async () => {
   // nothing is answered yet: the overview lists the questions of the opened opgave, all "niet ingevuld"
   await until(() => dialog.querySelectorAll('tbody tr').length > 0, 'no overview in the dialog')
   expect(dialog.querySelector('tbody')!.textContent).toContain('niet ingevuld')
+
+  // a simultaneous part holds its scores until it is submitted: no scores yet, the dialog offers to hand in
+  expect(dialog.querySelector('h2')!.textContent).toBe('Inleveren')
+  expect(dialog.textContent).not.toContain('helemaal goed')
+  ;(dialog.querySelector('test-submit') as HTMLElement).click()
+  await until(() => dialog.querySelector('h2')!.textContent === 'Ingeleverd', 'handing in did not show the scores')
+  expect(dialog.textContent).toContain('helemaal goed')
+  expect(dialog.querySelector('test-submit')).toBeNull()
+})
+
+test('facet: a link in the address bar opens that item directly (start-at)', async () => {
+  const { frame } = await openPage('examples/facet/index.html#/ITEM004-TEST')
+  const win = frame.contentWindow!
+  await until(() => win.location.hash === '#/ITEM004-TEST' && (frame.contentDocument!.querySelector('qti-test') as unknown as QtiTest).state?.session.navItemRefId === 'ITEM004-TEST', 'the linked item did not open')
 })
 
 test('minimal: the package list loads another test through src on qti-test', async () => {
