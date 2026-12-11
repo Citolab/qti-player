@@ -128,7 +128,9 @@
         <template>
           <div class="flex flex-wrap items-center gap-3 px-1">
             <test-end-attempt class="[--test-button-background-color:var(--qc-color-primary)] [--test-button-color:var(--qc-color-primary-content)] [--test-button-border-color:var(--qc-color-primary)] [--test-button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--test-button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
-            <span class="text-sm text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.maxAttempts > 0 ? activeItem.maxAttempts : '∞' }}</span>
+            <!-- No "van …": S1-S4 are adaptive items, whose attempts end on completionStatus (QTI ignores max-attempts for them),
+                 and the stamp has no field that tells an adaptive item apart -->
+            <span class="text-sm text-ink/60">Poging {{ activeItem.numAttempts }}</span>
             <template type="if" if="{{ activeItem.numAttempts > 0 && activeItem.optimal }}"><span class="rounded-full bg-good/20 px-3 py-1 text-sm font-semibold text-good">Goed</span></template>
             <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.optimal && !activeItem.done }}"><span class="hold-next rounded-full bg-warn/20 px-3 py-1 text-sm font-semibold text-warn">Probeer opnieuw</span></template>
             <test-next class="ml-auto">Volgende</test-next>
