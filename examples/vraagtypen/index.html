@@ -110,7 +110,7 @@
   template item-ref, net als test-bookmark in het examen): je maakt ze in eigen volgorde, één poging per vraag.
 -->
 <body>
-  <qti-test navigate="section">
+  <qti-test navigate="section" src="../../vraagtypen/AssessmentTest.xml">
     <!-- Rendered inside every item-ref: the question, and its own Nakijken button -->
     <template item-ref>
       {{ xmlDoc }}
@@ -147,7 +147,7 @@
 
       <div id="rubric" role="note" class="hidden rounded-xl bg-surface/90 p-5 shadow-[0_1px_2px_rgb(20_50_20/0.08),0_12px_28px_-14px_rgb(20_50_20/0.35)] ring-1 ring-brand/15 has-[qti-rubric-block]:block [&_img]:mt-2 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-lg [&_math]:text-[1.15em]"></div>
 
-      <test-container test-url="../../vraagtypen/AssessmentTest.xml" class="block">
+      <test-container class="block">
         <template>
           <style>
             /* Item feedback lives in the test's shadow root, so it is styled here with the page's tokens */

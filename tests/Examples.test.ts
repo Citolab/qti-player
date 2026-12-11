@@ -78,3 +78,17 @@ test('examen: three opgaven, handing in shows the overview', async () => {
   await until(() => dialog.querySelectorAll('tbody tr').length > 0, 'no overview in the dialog')
   expect(dialog.querySelector('tbody')!.textContent).toContain('niet ingevuld')
 })
+
+test('minimal: the package list loads another test through src on qti-test', async () => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  const firstItem = () =>
+    doc.querySelector('test-container')?.shadowRoot?.querySelector('qti-assessment-item')?.getAttribute('identifier')
+  const before = await until(firstItem, 'minimal shows no item')
+
+  const select = doc.querySelector('select') as HTMLSelectElement
+  select.value = '../../adaptief-toets/AssessmentTest.xml'
+  select.dispatchEvent(new Event('change'))
+
+  await until(() => firstItem() === 'INTRO', `still on ${before}, not the adaptief-toets test`)
+  expect(doc.querySelector('qti-test')!.getAttribute('src')).toBe('../../adaptief-toets/AssessmentTest.xml')
+})

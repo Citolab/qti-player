@@ -116,7 +116,7 @@
   Template: ronde stapjes onderin tonen de voortgang, een poging-teller, Nakijken en Volgende. Alles komt uit de QTI.
 -->
 <body>
-  <qti-test navigate="item">
+  <qti-test navigate="item" src="../../formatief/AssessmentTest.xml">
     <test-navigation class="mx-auto flex min-h-screen max-w-2xl flex-col gap-5 px-4 pt-8">
       <header class="flex items-center gap-4">
         <span class="grid size-14 place-items-center rounded-2xl bg-brand text-3xl text-on-brand shadow-[0_4px_0_oklch(45%_0.17_245)]"><i class="bi bi-pencil-fill"></i></span>
@@ -135,7 +135,7 @@
         </form>
       </dialog>
 
-      <test-container test-url="../../formatief/AssessmentTest.xml" class="block rounded-box bg-surface p-7 shadow-[0_6px_0_oklch(88%_0.03_250)]">
+      <test-container class="block rounded-box bg-surface p-7 shadow-[0_6px_0_oklch(88%_0.03_250)]">
         <template>
           <style>
             /* Item feedback lives in the test's shadow root, so it is styled here with the page's tokens */

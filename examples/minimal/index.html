@@ -17,16 +17,16 @@
 
 <!--
   MINIMAAL: de kleinste speler. Alleen qti-test, test-navigation, test-container en de knoppen test-prev, test-end-attempt,
-  test-next en test-submit, in het standaardthema. Geen script in de pagina; de keuzelijst zet alleen test-url op de container.
+  test-next en test-submit, in het standaardthema. Geen script in de pagina; de keuzelijst zet alleen src op qti-test.
   Tailwind doet de indeling, niets meer. De schakelaar licht/donker is test-color-scheme, een plugin van één bestand.
 -->
 <body>
-  <qti-test navigate="item">
+  <qti-test navigate="item" src="../../formatief/AssessmentTest.xml">
     <!-- A top bar, a scrolling middle, a bottom bar: the bars stay in view, the item scrolls -->
     <test-navigation class="flex h-screen flex-col">
       <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
         <label class="flex items-center gap-2">Toets
-          <select onchange="document.querySelector('test-container').setAttribute('test-url', this.value)">
+          <select onchange="document.querySelector('qti-test').setAttribute('src', this.value)">
             <option value="../../formatief/AssessmentTest.xml">Formatief (werkwoordspelling)</option>
             <option value="../../facet/AssessmentTest.xml">Facet</option>
             <option value="../../vraagtypen/AssessmentTest.xml">Vraagtypen (fotosynthese)</option>
@@ -45,7 +45,7 @@
       </header>
 
       <main class="min-h-0 flex-1 overflow-y-auto">
-        <test-container test-url="../../formatief/AssessmentTest.xml" class="mx-auto block max-w-3xl px-4 py-6"></test-container>
+        <test-container class="mx-auto block max-w-3xl px-4 py-6"></test-container>
       </main>
 
       <footer class="flex items-center justify-between gap-2 px-4 py-3">

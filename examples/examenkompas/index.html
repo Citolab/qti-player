@@ -102,10 +102,10 @@
     //    Punten buttons (test-scoring-buttons) in the Nakijken view (test-view-toggle)
     //  - the correct answer: the corrections build of the components; "Goede antwoord" (test-show-correct-response) marks it in the question
     //  - the toolbar: bookmark, zoom and the character sheet are test plugins; they keep their state in test.state
-    //  - what the host knows about a question (its name and domain, from its own database): initContext on <test-navigation>,
-    //    merged into every item of the stamp context, so a template reads item.name, item.domain, ...
+    //  - what the host knows about a question (its name and domain, from its own database): itemData on <qti-test>,
+    //    under data in every item of the stamp context, so a template reads item.data.name, item.data.domain, ...
 
-    const test = document.querySelector("qti-test"), nav = document.querySelector("test-navigation"), KEY = "examenkompas";
+    const test = document.querySelector("qti-test"), KEY = "examenkompas";
 
     // The host's own data per question: name, domain and points (Examenkompas keeps this in its database next to the package;
     // the points are in the item too (MAXSCORE), but the host knows them before the item is loaded, so the lists show them from the start)
@@ -121,7 +121,7 @@
       "32jwzv": ["NL levensverwachting", "K8", 1], "32jx27": ["NL bereikbaarheid A'dam", "K8", 1],
       "32jx29": ["CH twee bevolkingsdiagrammen 15-40", "K8", 1], "32jx2b": ["CH eenkindpolitiek", "K8", 1],
     };
-    nav.initContext = Object.entries(items).map(([id, [name, code, maxScore]]) => ({ identifier: `ITM-${id}`, name, points: maxScore, domain: domains[code][0], domainTitle: domains[code][1], domainColor: domains[code][2] }));
+    test.itemData = Object.entries(items).map(([id, [name, code, maxScore]]) => ({ identifier: `ITM-${id}`, name, points: maxScore, domain: domains[code][0], domainTitle: domains[code][1], domainColor: domains[code][2] }));
 
     // Restore and deep link: the state (answers, position, bookmarks, zoom) is kept in sessionStorage, #/<id> opens that question
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
@@ -143,10 +143,10 @@
 <!--
   EXAMENKOMPAS: oefenen met een oud centraal examen (vmbo bb aardrijkskunde 2023, de helft van de vragen), één vraag tegelijk, nonlinear.
   Boven: Nakijken (de scorer-view: het correctievoorschrift en de Punten-knoppen voor de open vragen), bladwijzer, zoom, speciale tekens, info.
-  Onder: Rapportage, een rondje per vraag, de vragenlijst, Vorige en Volgende. De domeinen (We/Wa/Be) komen uit de host (initContext).
+  Onder: Rapportage, een rondje per vraag, de vragenlijst, Vorige en Volgende. De domeinen (We/Wa/Be) komen uit de host (itemData).
 -->
 <body>
-  <qti-test navigate="item">
+  <qti-test navigate="item" src="../../examenkompas/depitems/bb-ak-23-examenvariant.xml">
     <test-navigation auto-score-items class="flex h-screen flex-col overflow-hidden">
 
       <!-- Toolbar -->
@@ -203,7 +203,7 @@
 
       <!-- The question -->
       <div class="relative flex min-h-0 flex-1 flex-col">
-        <test-container test-url="../../examenkompas/depitems/bb-ak-23-examenvariant.xml" class="block flex-1 overflow-auto p-4">
+        <test-container class="block flex-1 overflow-auto p-4">
           <template>
             <style>
               qti-assessment-item { display: block; max-width: 64rem; margin: 0 auto; }
@@ -217,11 +217,11 @@
           </template>
         </test-container>
 
-        <!-- The domain of the question (host data via initContext), bottom right -->
+        <!-- The domain of the question (host data via itemData), bottom right -->
         <test-stamp class="pointer-events-none absolute bottom-4 right-6">
           <template>
-            <template type="if" if="{{ activeItem.domain }}">
-              <span class="rounded-full px-3 py-1 text-sm font-semibold leading-none shadow-sm" style="background: {{ activeItem.domainColor }}" title="{{ activeItem.domainTitle }}">{{ activeItem.domain }}</span>
+            <template type="if" if="{{ activeItem.data.domain }}">
+              <span class="rounded-full px-3 py-1 text-sm font-semibold leading-none shadow-sm" style="background: {{ activeItem.data.domainColor }}" title="{{ activeItem.data.domainTitle }}">{{ activeItem.data.domain }}</span>
             </template>
           </template>
         </test-stamp>
@@ -234,12 +234,12 @@
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
                   <li>
                     <test-item-link item-id="{{ item.identifier }}" class="row block w-full text-sm {{ item.active ? 'is-active' : '' }}">
-                      <span class="muted w-5 text-right text-slate-400">{{ item.name ? item.index : '' }}</span>
-                      <span class="circle-dot inline-block size-3.5 shrink-0 rounded-full border-2 {{ item.name ? '' : 'rounded-sm' }} {{ item.active ? 'border-white bg-white' : item.valid && !item.isDefaultResponse ? 'border-slate-300 bg-slate-300' : 'border-slate-200' }}"></span>
-                      <span class="flex-1 truncate font-medium {{ item.name ? '' : 'italic text-slate-400' }}">{{ item.name || 'info' }}</span>
-                      <template type="if" if="{{ item.name }}">
-                        <span class="muted text-xs text-slate-400">{{ item.points }}pt</span>
-                        <span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-slate-800" style="background: {{ item.domainColor }}">{{ item.domain }}</span>
+                      <span class="muted w-5 text-right text-slate-400">{{ item.data.name ? item.index : '' }}</span>
+                      <span class="circle-dot inline-block size-3.5 shrink-0 rounded-full border-2 {{ item.data.name ? '' : 'rounded-sm' }} {{ item.active ? 'border-white bg-white' : item.valid && !item.isDefaultResponse ? 'border-slate-300 bg-slate-300' : 'border-slate-200' }}"></span>
+                      <span class="flex-1 truncate font-medium {{ item.data.name ? '' : 'italic text-slate-400' }}">{{ item.data.name || 'info' }}</span>
+                      <template type="if" if="{{ item.data.name }}">
+                        <span class="muted text-xs text-slate-400">{{ item.data.points }}pt</span>
+                        <span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-slate-800" style="background: {{ item.data.domainColor }}">{{ item.data.domain }}</span>
                       </template>
                     </test-item-link>
                   </li>
@@ -259,7 +259,7 @@
             <template>
               <div class="flex max-w-xl flex-wrap justify-center gap-0.5">
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link item-id="{{ item.identifier }}" title="{{ item.name ? 'Vraag ' + item.index + ': ' + item.name : 'Informatie' }}"
+                  <test-item-link item-id="{{ item.identifier }}" title="{{ item.data.name ? 'Vraag ' + item.index + ': ' + item.data.name : 'Informatie' }}"
                     class="circle {{ item.active ? 'is-active' : '' }} {{ (item.categories || []).includes('dep-informational') ? 'is-info' : '' }} {{ item.valid && !item.isDefaultResponse ? 'is-answered' : '' }} {{ view == 'scorer' && item.valid && !item.isDefaultResponse && item.score != null && item.maxScore > 0 ? (item.score >= item.maxScore ? 'is-good' : 'is-wrong') : '' }}">
                     <template type="if" if="{{ (test.plugins.bookmarks || []).includes(item.identifier) }}"><span class="text-[8px] leading-none text-amber-500">★</span></template>
                   </test-item-link>
@@ -288,11 +288,11 @@
             <template>
               <div class="grid grid-cols-3 gap-3 text-center">
                 <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.name && i.valid && !i.isDefaultResponse).length }} / {{ activeTestpart.items.filter((i) => i.name).length }}</p>
+                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.data.name && i.valid && !i.isDefaultResponse).length }} / {{ activeTestpart.items.filter((i) => i.data.name).length }}</p>
                   <p class="text-sm text-slate-500">beantwoord</p>
                 </div>
                 <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.name).reduce((s, i) => s + (i.score || 0), 0) }} / {{ activeTestpart.items.filter((i) => i.name).reduce((s, i) => s + (i.points || i.maxScore || 0), 0) }}</p>
+                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.data.name).reduce((s, i) => s + (i.score || 0), 0) }} / {{ activeTestpart.items.filter((i) => i.data.name).reduce((s, i) => s + (i.data.points || i.maxScore || 0), 0) }}</p>
                   <p class="text-sm text-slate-500">punten</p>
                 </div>
                 <div class="rounded-field bg-page p-3">
@@ -301,14 +301,14 @@
                 </div>
               </div>
 
-              <!-- Per domain: the host's data (initContext) groups the questions -->
+              <!-- Per domain: the host's data (itemData) groups the questions -->
               <div class="grid gap-2">
-                <template type="repeat" repeat="{{ activeTestpart.items.map((i) => i.domainTitle).filter((d, n, a) => d && a.indexOf(d) == n) }}">
+                <template type="repeat" repeat="{{ activeTestpart.items.map((i) => i.data.domainTitle).filter((d, n, a) => d && a.indexOf(d) == n) }}">
                   <div class="flex items-center gap-3 text-sm">
-                    <span class="w-10 rounded-full px-1.5 py-0.5 text-center text-xs font-bold" style="background: {{ activeTestpart.items.find((i) => i.domainTitle == item).domainColor }}">{{ activeTestpart.items.find((i) => i.domainTitle == item).domain }}</span>
+                    <span class="w-10 rounded-full px-1.5 py-0.5 text-center text-xs font-bold" style="background: {{ activeTestpart.items.find((i) => i.data.domainTitle == item).data.domainColor }}">{{ activeTestpart.items.find((i) => i.data.domainTitle == item).data.domain }}</span>
                     <span class="w-44 font-medium">{{ item }}</span>
-                    <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200"><span class="block h-full rounded-full bg-good" style="width: {{ 100 * activeTestpart.items.filter((i) => i.domainTitle == item).reduce((s, i) => s + (i.score || 0), 0) / (activeTestpart.items.filter((i) => i.domainTitle == item).reduce((s, i) => s + (i.points || i.maxScore || 0), 0) || 1) }}%"></span></span>
-                    <span class="w-14 text-right tabular-nums">{{ activeTestpart.items.filter((i) => i.domainTitle == item).reduce((s, i) => s + (i.score || 0), 0) }} / {{ activeTestpart.items.filter((i) => i.domainTitle == item).reduce((s, i) => s + (i.points || i.maxScore || 0), 0) }}</span>
+                    <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200"><span class="block h-full rounded-full bg-good" style="width: {{ 100 * activeTestpart.items.filter((i) => i.data.domainTitle == item).reduce((s, i) => s + (i.score || 0), 0) / (activeTestpart.items.filter((i) => i.data.domainTitle == item).reduce((s, i) => s + (i.data.points || i.maxScore || 0), 0) || 1) }}%"></span></span>
+                    <span class="w-14 text-right tabular-nums">{{ activeTestpart.items.filter((i) => i.data.domainTitle == item).reduce((s, i) => s + (i.score || 0), 0) }} / {{ activeTestpart.items.filter((i) => i.data.domainTitle == item).reduce((s, i) => s + (i.data.points || i.maxScore || 0), 0) }}</span>
                   </div>
                 </template>
               </div>
@@ -316,14 +316,14 @@
               <table class="w-full text-left text-sm">
                 <thead><tr class="border-b border-line text-slate-500"><th class="py-2 pr-3 font-medium">#</th><th class="py-2 pr-3 font-medium">Vraag</th><th class="py-2 pr-3 font-medium">Domein</th><th class="py-2 pr-3 font-medium">Punten</th><th class="py-2 text-right font-medium">Bladwijzer</th></tr></thead>
                 <tbody>
-                  <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => i.name) }}">
+                  <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => i.data.name) }}">
                     <tr class="border-b border-line/60">
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
-                      <td class="py-2 pr-3"><test-item-link item-id="{{ item.identifier }}" class="row -ml-2 text-left" onclick="this.closest('dialog').close()">{{ item.name }}</test-item-link></td>
-                      <td class="py-2 pr-3"><span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none" style="background: {{ item.domainColor }}">{{ item.domain }}</span></td>
+                      <td class="py-2 pr-3"><test-item-link item-id="{{ item.identifier }}" class="row -ml-2 text-left" onclick="this.closest('dialog').close()">{{ item.data.name }}</test-item-link></td>
+                      <td class="py-2 pr-3"><span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none" style="background: {{ item.data.domainColor }}">{{ item.data.domain }}</span></td>
                       <td class="py-2 pr-3">
                         <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-slate-500' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
-                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : (item.score || 0) + ' / ' + (item.points || item.maxScore) }}
+                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : (item.score || 0) + ' / ' + (item.data.points || item.maxScore) }}
                         </span>
                       </td>
                       <td class="py-2 text-right">{{ (test.plugins.bookmarks || []).includes(item.identifier) ? '★' : '–' }}</td>
@@ -383,7 +383,7 @@
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Bladwijzers<span class="block text-xs text-ink/50">test-bookmark, een plugin met eigen state</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">in test.state</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Zoom<span class="block text-xs text-ink/50">test-zoom-in, test-zoom-out, test-zoom-reset: een plugin, zoom op de items</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">in test.state</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Speciale tekens<span class="block text-xs text-ink/50">test-character-sheet: een plugin die typt in het laatst gebruikte antwoordveld</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">Ω</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Eigen gegevens per vraag<span class="block text-xs text-ink/50">initContext op test-navigation: naam en domein uit de database van de host</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">We / Wa / Be</span></li>
+        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Eigen gegevens per vraag<span class="block text-xs text-ink/50">itemData op qti-test: naam en domein uit de database van de host</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">We / Wa / Be</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Rondjes, vragenlijst en rapportage<span class="block text-xs text-ink/50">test-stamp met test-item-link, zonder code</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">3 stamps</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state en qc-test-navigated, ±10 regels</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
         <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Thumbnails van de vragen<span class="block text-xs text-ink/50">Examenkompas rendert ze vooraf; hier de lijst</span></span></li>

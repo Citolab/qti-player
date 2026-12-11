@@ -85,7 +85,7 @@
   Overzicht en Volgende. Elk antwoord wordt op de achtergrond gescoord (auto-score-items); Overzicht toont de stand.
 -->
 <body>
-  <qti-test navigate="item">
+  <qti-test navigate="item" src="../../facet/AssessmentTest.xml">
     <test-navigation auto-score-items class="flex min-h-screen flex-col">
       <!-- Top: the test, the question you are on, and a place for tools -->
       <test-stamp class="block">
@@ -103,7 +103,7 @@
       <!-- The question: a white card, the text in a column of a readable width -->
       <main class="flex-1 px-4 py-6 sm:px-8">
         <div class="mx-auto aspect-[4/3] w-full max-w-6xl rounded-lg bg-surface px-6 py-10 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_32px_-12px_rgb(0_0_0/0.18)] sm:px-12">
-          <test-container test-url="../../facet/AssessmentTest.xml" class="mx-auto block max-w-[46rem]">
+          <test-container class="mx-auto block max-w-[46rem]">
             <template>
               <style>
                 math { font-size: 1.15em; math-style: normal; }
