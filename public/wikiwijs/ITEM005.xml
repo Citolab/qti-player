@@ -7,7 +7,7 @@
                      time-dependent="false">
     <qti-response-declaration identifier="RESPONSE" base-type="string" cardinality="single"/>
 
-    <qti-outcome-declaration identifier="SCORE" base-type="float" cardinality="single" normal-minimum="0" normal-maximum="1">
+    <qti-outcome-declaration identifier="SCORE" base-type="float" cardinality="single" normal-minimum="0" normal-maximum="1" external-scored="human">
         <qti-default-value>
             <qti-value>0</qti-value>
         </qti-default-value>
