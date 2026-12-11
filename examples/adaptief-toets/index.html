@@ -57,6 +57,9 @@
     }
     h1, h2, button, test-next, test-prev, test-end-attempt, test-item-link, test-section-link { font-family: var(--font-display); }
     body { margin: 0; font-family: var(--qc-font-family); color: var(--qc-color-base-content); background: oklch(97.09% 0.0045 78.3); min-height: 100vh; }
+    /* A wrong answer that may be tried again holds Volgende until it is right or the item is done (the "Probeer opnieuw" badge carries
+       the marker). In a linear part QTI lets Next end the attempt instead; this lesson wants the retry. */
+    body:has(.hold-next) test-next { pointer-events: none; opacity: 0.45; }
   </style>
 
   <script type="module">
@@ -70,6 +73,7 @@
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
+    //  - the retry: after a wrong answer that may be tried again, Volgende waits (a marker from the stamp, CSS above)
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
     const test = document.querySelector("qti-test"), KEY = "adaptief-toets";
@@ -131,7 +135,7 @@
             <test-end-attempt class="[--test-button-background-color:var(--qc-color-primary)] [--test-button-color:var(--qc-color-primary-content)] [--test-button-border-color:var(--qc-color-primary)] [--test-button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--test-button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
             <span class="text-sm text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.maxAttempts > 0 ? activeItem.maxAttempts : '∞' }}</span>
             <template type="if" if="{{ activeItem.numAttempts > 0 && activeItem.optimal }}"><span class="rounded-full bg-good/15 px-3 py-1 text-sm font-bold text-good">Goed</span></template>
-            <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.optimal && !activeItem.done }}"><span class="rounded-full bg-warn/30 px-3 py-1 text-sm font-bold">Probeer opnieuw</span></template>
+            <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.optimal && !activeItem.done }}"><span class="hold-next rounded-full bg-warn/30 px-3 py-1 text-sm font-bold">Probeer opnieuw</span></template>
             <test-next class="ml-auto">Volgende</test-next>
           </div>
         </template>

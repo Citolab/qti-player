@@ -17,7 +17,9 @@ async function openPlayer(route: string) {
   const current = () => qtiTest.state?.session?.navItemRefId
   const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector('qti-assessment-item')
   const button = (tag: string) => doc.querySelector(tag) as HTMLElement
-  const enabled = (tag: string) => !button(tag).hasAttribute('disabled')
+  /** Enabled, and not held by the page (Volgende waits with `pointer-events: none` while a wrong answer may be tried again). */
+  const enabled = (tag: string) =>
+    !button(tag).hasAttribute('disabled') && doc.defaultView!.getComputedStyle(button(tag)).pointerEvents !== 'none'
 
   /** Click an element inside the item that is on screen. */
   const click = async (selector: string) => {
