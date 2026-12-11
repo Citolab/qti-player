@@ -93,6 +93,8 @@ test('rekenen: a wrong sum gets a tip, the right one is scored', async () => {
 test('examen: three opgaven, handing in shows the overview', async () => {
   const { doc } = await openPage('examples/examen/index.html')
   await until(() => doc.querySelectorAll('test-section-link').length === 3, 'the opgaven are not listed')
+  // hand-in gives an attempt only to the items the candidate opened (qti-components submitTestPart): wait until the first opgave is on screen
+  await until(() => doc.querySelector('test-container')!.shadowRoot?.querySelector('qti-assessment-item'), 'the first opgave is not on screen')
 
   const dialog = doc.querySelector('#results') as HTMLDialogElement
   ;(Array.from(doc.querySelectorAll('button')).find(b => b.textContent?.includes('Inleveren')) as HTMLElement).click()
