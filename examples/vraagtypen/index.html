@@ -78,7 +78,8 @@
     const test = document.querySelector("qti-test"), KEY = "vraagtypen";
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    // The first navigation opens the restored position; a link in the address bar wins over that
+    // The first navigation opens the restored position; a link in the address bar wins over that. start-at names an item-ref, and this page's
+    // links are sections (navigate="section"), so here the link is still followed with navigateTo
     let first = true;
     test.addEventListener("qc-test-navigated", (e) => {
       const wanted = first && location.hash.slice(2);

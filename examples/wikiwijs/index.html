@@ -113,7 +113,7 @@
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
     //  - Start and Resultaat: pages of their own before and after the questions (data-view on <html>); the instruction is the test's own rubric block
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
-    //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link
+    //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - Nakijken: test-end-attempt runs the item's own response processing (max-attempts="0" in the package: as often as the candidate likes);
     //    what follows (the alert, Nakijken gone once SCORE reaches MAXSCORE, Volgende only after a check) is read from the stamp context
     //  - a changed answer must be checked again: the page keeps which questions changed since their last check and hands them to the
@@ -142,14 +142,13 @@
     };
     savePage();
 
+    // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position; a link to a question opens that question, not Start
+    if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; }
     let first = true, current, onScreen;
     test.addEventListener("qc-test-navigated", (e) => {
       current = e.detail.id;
-      const wanted = first && location.hash.slice(2);
       first = false;
-      if (wanted && wanted !== e.detail.id) test.navigateTo("item", wanted);
-      else history.replaceState(null, "", `#/${e.detail.id}`);
-      if (wanted) html.dataset.view = "item"; // a link to a question opens that question, not Start
+      history.replaceState(null, "", `#/${e.detail.id}`);
     });
     // The instruction (the test's qti-rubric-block, class qti-rubric-discretionary-placement) goes on the Start page
     test.addEventListener("qc-item-rubric-placement", (e) => $("#instructie").replaceChildren(e.detail.element));

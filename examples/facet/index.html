@@ -62,27 +62,22 @@
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
     //  - where instructions go: nothing to do here, they show above the item, inside the card (the default)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
-    //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link
-    //  - scoring: auto-score-items on <test-navigation> scores every answer silently; Overzicht only shows an overview
+    //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
+    //  - scoring: auto-score-items on <test-navigation> scores every answer silently, the scores are held until the part is submitted (<test-submit> in the Overzicht)
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
     const test = document.querySelector("qti-test"), KEY = "facet";
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    // The first navigation opens the restored position; a link in the address bar wins over that
-    let first = true;
-    test.addEventListener("qc-test-navigated", (e) => {
-      const wanted = first && location.hash.slice(2);
-      first = false;
-      if (wanted && wanted !== e.detail.id) test.navigateTo("item", wanted);
-      else history.replaceState(null, "", `#/${e.detail.id}`);
-    });
+    // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position (a linear part ignores it)
+    if (location.hash) test.startAt = location.hash.slice(2);
+    test.addEventListener("qc-test-navigated", (e) => history.replaceState(null, "", `#/${e.detail.id}`));
   </script>
 </head>
 <!--
   FACET: een toets in de indeling van Facet (nonlinear + simultaneous, 1 poging, geen feedback).
   Template: een paarse balk met de titel en "Vraag n van N", de vraag in een witte kaart, en onderin Vorige, de vraagnummers,
-  Overzicht en Volgende. Elk antwoord wordt op de achtergrond gescoord (auto-score-items); Overzicht toont de stand.
+  Overzicht en Volgende. Elk antwoord wordt op de achtergrond gescoord (auto-score-items); Overzicht toont of een vraag beantwoord is; de punten volgen na Inleveren (test-submit).
 -->
 <body>
   <qti-test navigate="item" src="../../facet/AssessmentTest.xml">
@@ -167,21 +162,24 @@
       <dialog id="results" class="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-5 overflow-y-auto p-6">
           <h2 class="text-xl font-bold">Overzicht</h2>
-          <test-stamp>
+          <test-stamp class="flex flex-col gap-5">
             <template>
-              <div class="grid grid-cols-3 gap-3 text-center">
+              <!-- A simultaneous part holds the scores until it is submitted: before that the overview shows answered or not, after it the scores -->
+              <div class="grid {{ activeTestpart.items.some((i) => i.numAttempts > 0) ? 'grid-cols-3' : 'grid-cols-1' }} gap-3 text-center">
                 <div class="rounded-field bg-page p-3">
                   <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.index && (i.valid && !i.isDefaultResponse)).length }} / {{ activeTestpart.items.filter((i) => i.index).length }}</p>
                   <p class="text-sm text-ink/60">beantwoord</p>
                 </div>
-                <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
-                  <p class="text-sm text-ink/60">helemaal goed</p>
-                </div>
-                <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.reduce((sum, i) => sum + (i.maxScore == null ? 0 : i.score || 0), 0) }} / {{ activeTestpart.items.reduce((sum, i) => sum + (i.maxScore == null ? 0 : i.maxScore), 0) }}</p>
-                  <p class="text-sm text-ink/60">punten</p>
-                </div>
+                <template type="if" if="{{ activeTestpart.items.some((i) => i.numAttempts > 0) }}">
+                  <div class="rounded-field bg-page p-3">
+                    <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
+                    <p class="text-sm text-ink/60">helemaal goed</p>
+                  </div>
+                  <div class="rounded-field bg-page p-3">
+                    <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.reduce((sum, i) => sum + (i.maxScore == null ? 0 : i.score || 0), 0) }} / {{ activeTestpart.items.reduce((sum, i) => sum + (i.maxScore == null ? 0 : i.maxScore), 0) }}</p>
+                    <p class="text-sm text-ink/60">punten</p>
+                  </div>
+                </template>
               </div>
 
               <table class="w-full text-left text-sm">
@@ -192,14 +190,19 @@
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
                       <td class="py-2 pr-3">{{ item.title || item.identifier }}</td>
                       <td class="py-2 pr-3">
-                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
-                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
+                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : !(item.numAttempts > 0) ? 'bg-brand/15 text-brand' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
+                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : !(item.numAttempts > 0) ? 'beantwoord' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
                         </span>
                       </td>
                     </tr>
                   </template>
                 </tbody>
               </table>
+
+              <template type="if" if="{{ !activeTestpart.items.some((i) => i.numAttempts > 0) }}">
+                <p class="text-sm text-ink/60">Je ziet je punten nadat je hebt ingeleverd. Daarna kun je niet meer wijzigen.</p>
+                <test-submit class="self-end">Inleveren</test-submit>
+              </template>
             </template>
           </test-stamp>
           <div class="flex justify-end gap-2">
