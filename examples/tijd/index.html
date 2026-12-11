@@ -9,8 +9,22 @@
   <!-- Tailwind, as every page here, for the layout only: no colours, the default theme paints -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
+  <!-- The theme: the tier-1 --qc-* tokens; item.css derives the rest -->
+  <style>
+    html[data-qti-theme="default"] {
+      color-scheme: light;
+      --qc-color-base-100: oklch(100% 0 none);
+      --qc-color-base-content: oklch(28% 0.02 260);
+      --qc-color-primary: oklch(55% 0.2 260);
+      --qc-color-primary-content: oklch(100% 0 none);
+      --qc-color-neutral: oklch(60% 0.15 150);
+      --qc-color-neutral-content: oklch(100% 0 none);
+    }
+  </style>
+
   <script type="module">
     import "@citolab/qti-components"; // the test engine and the interactions
+    import "@citolab/qti-components/item.css"; // the item styles, derived from the theme tokens below
     import "@qti-components/extended"; // the plugins: test-stamp here
   </script>
 </head>
@@ -21,6 +35,11 @@
   Inleveren uit. test-stamp laat zien of de toets is ingeleverd.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test id="toets" navigate="item">
     <test-navigation class="flex min-h-screen flex-col">
       <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
