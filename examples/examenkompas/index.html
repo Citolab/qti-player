@@ -162,6 +162,14 @@
           </template>
         </test-view-toggle>
 
+        <!-- Inleveren: the simultaneous part is handed in as a whole. The stamp reads whether it was (activeTestpart.submitted), also when no question was opened first -->
+        <test-submit>Inleveren</test-submit>
+        <test-stamp>
+          <template>
+            <span class="text-sm font-semibold text-slate-600">{{ activeTestpart.submitted ? 'Ingeleverd' : 'Nog niet ingeleverd' }}</span>
+          </template>
+        </test-stamp>
+
         <!-- Scorer view only: Punten 0 … MAXSCORE. The engine scores closed questions itself (greyed); open questions (external-scored="human") the candidate scores with the correctievoorschrift -->
         <div class="hidden items-center gap-3 [html[data-view=scorer]_&]:flex">
           <span class="text-lg font-semibold">Punten</span>
