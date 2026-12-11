@@ -98,6 +98,11 @@
   de hulpvragen worden overgeslagen als een stap meteen goed is.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="item" src="../../adaptief-toets/AssessmentTest.xml">
     <test-navigation class="mx-auto flex min-h-screen max-w-3xl flex-col gap-5 px-4 pt-8">
       <header>

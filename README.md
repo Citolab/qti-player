@@ -29,6 +29,10 @@ Each `examples/<id>/index.html` is self-contained: the theme (a `<style>` with t
 
 Adding an example: a QTI package in `public/<id>/` (then `pnpm packages`), a copy of the closest example page, and a line in the `examples` list of the shell (`index.html`).
 
+### Browser check
+
+Every page starts with `<test-feature-support-check>` from `@qti-components/extended`. In a browser that supports what a test needs it shows nothing; otherwise a banner above the test says so, red when the test does not run reliably (older than Chrome 125, for instance) and orange when only something optional is missing. The two Dutch messages are its `unsupported` and `limited` slots; the banner adds the browser, its version and what is missing.
+
 ### Themes
 
 The theme is the tier-1 tokens of the 10.0 theme (`--qc-color-primary`, `--qc-radius-field`, … see qti-components `packages/qti-theme/CONTRACT.md` §8) on `<html data-qti-theme="…">`. `item.css` derives everything else. The page's own Tailwind classes read the same `--qc-*` tokens (`bg-surface`, `text-ink`, `bg-brand`, `rounded-box`, mapped in an `@theme inline` block; every colour the page uses is set explicitly in its theme), so the chrome follows the theme together with the items and the test controls. playful, soft, kennisnet and cito are presets of qti-components' Storybook; `nacht` is the same tokens under `color-scheme: dark`.

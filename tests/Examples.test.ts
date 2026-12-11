@@ -35,6 +35,12 @@ test.each(examples)('%s: opens with the first item or section on screen, in its 
   expect(html.dataset.qtiTheme).toBeTruthy()
   // minimal loads no theme at all (no item.css); the others bring item.css, which arrives with the module imports and may land after the first item
   if (id !== 'minimal') await until(() => getComputedStyle(html).getPropertyValue('--qti-color-primary') !== '', `${id} has no theme`)
+
+  // every example checks the browser first; the test's Chromium has it all, so no banner
+  const check = doc.querySelector<HTMLElement & { status: string }>('test-feature-support-check')
+  expect(check, `${id} has no feature check`).toBeTruthy()
+  expect(check!.status).toBe('supported')
+  expect(check!.getBoundingClientRect().height).toBe(0)
 })
 
 // The attempt counter reads the attempts allowed from the stamp's activeItem.sessionControl.maxAttempts (0 is unlimited); adaptief-item

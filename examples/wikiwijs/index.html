@@ -206,6 +206,11 @@
   Volgende pas na het nakijken; aan het eind het Resultaat. Het pakket is linear zonder item-session-control; de kopie zegt nonlinear en max-attempts="0", zoals Wikiwijs speelt.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="item" src="../../wikiwijs/AssessmentTest.xml">
     <test-navigation class="mx-auto flex min-h-screen w-full max-w-[1550px] flex-col px-3 py-6 lg:px-12">
       <h1 class="mb-6 font-slab text-[22px] font-light">Kennisnet Demonstratietoets</h1>
