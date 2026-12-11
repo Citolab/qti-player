@@ -19,7 +19,7 @@ Browser tests run against the **built** `dist/index.html` (`testerHtmlPath` in `
 pnpm vitest --config vitest.workspace.js tests/Player.test.ts -t "can move through test items"
 ```
 
-`pnpm test:browser:slow` (or `STEP_DELAY=<ms> pnpm test:browser`) pauses before every click (`tests/pause.ts`), to follow a run in the Vitest browser UI.
+`vitest.workspace.js` lists the packages the pages import in `optimizeDeps.include`: a page that imports a new one adds it there, or Vite finds it mid-run, reloads the page and a cold run fails. `pnpm test:browser:slow` (or `STEP_DELAY=<ms> pnpm test:browser`) pauses before every click (`tests/pause.ts`), to follow a run in the Vitest browser UI.
 
 Browser tests (the tester page is the shell, `dist/index.html`; `tests/frame.ts` loads a page in a same-origin iframe): `tests/Examples.test.ts` (shell tabs, every example opens in its theme, rekenen answer + Nakijken, examen hand-in) `tests/Adaptief.test.ts` (clicks through the two adaptive examples: answer, Nakijken, Volgende, checking the route and the final score) and `tests/Wikiwijs.test.ts` (the formative flow: wrong, wrong again, right; Volgende held until checked; the candidate grades the open question; Resultaat, then the review of a wrong question with the answer key).
 
