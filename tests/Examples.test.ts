@@ -37,6 +37,23 @@ test.each(examples)('%s: opens with the first item or section on screen, in its 
   if (id !== 'minimal') await until(() => getComputedStyle(html).getPropertyValue('--qti-color-primary') !== '', `${id} has no theme`)
 })
 
+// The attempt counter reads the attempts allowed from the stamp's activeItem.sessionControl.maxAttempts (0 is unlimited); adaptief-item
+// shows no maximum, because QTI ignores max-attempts for its adaptive steps
+test.each([
+  ['formatief', 'Poging 0 van 2'],
+  ['rekenen', 'Poging 0 van 3'],
+  ['adaptief-toets', 'Poging 0 van 1'],
+  ['adaptief-item', 'Poging 0'],
+])('%s: the attempt counter shows the attempts allowed', async (id, counter) => {
+  const { doc } = await openPage(`examples/${id}/index.html`)
+  await until(() => doc.querySelector('test-container')!.shadowRoot?.querySelector('qti-assessment-item'), `${id} shows no item`)
+  const text = await until(
+    () => Array.from(doc.querySelectorAll('test-stamp span'), s => s.textContent!.replace(/\s+/g, ' ').trim()).find(t => t.startsWith('Poging')),
+    `${id} has no attempt counter`
+  )
+  expect(text).toBe(counter)
+})
+
 test('rekenen: a wrong sum gets a tip, the right one is scored', async () => {
   const { doc } = await openPage('examples/rekenen/index.html')
   const item = () => doc.querySelector('test-container')!.shadowRoot!.querySelector('qti-assessment-item') as
