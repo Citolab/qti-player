@@ -8,7 +8,7 @@ import { closeFrame, openPage, until } from './frame'
 
 afterEach(closeFrame)
 
-const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs', 'minimal']
+const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs', 'classroomready', 'minimal']
 
 test('the shell shows an example per tab', async () => {
   const { doc } = await openPage('index.html#/rekenen', '#examples a')

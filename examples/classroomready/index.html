@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-qti-theme="classroomready" data-view="item">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassroomReady review</title>
+
+  <!-- Tailwind with its preflight, as everyone uses it -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- The page's tokens as Tailwind colors: bg-surface, text-ink, bg-brand, border-line, rounded-box, ... -->
+  <style type="text/tailwindcss">
+    @theme inline {
+      --color-surface: var(--qc-color-base-100);
+      --color-page: #f7f3ee;
+      --color-line: color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 10%);
+      --color-ink: var(--qc-color-base-content);
+      --color-heading: var(--qc-color-info);
+      --color-brand: var(--qc-color-primary);
+      --color-on-brand: var(--qc-color-primary-content);
+      --color-good: var(--qc-color-success);
+      --color-bad: var(--qc-color-error);
+      --radius-box: var(--qc-radius-box, 0.5rem);
+      --radius-field: var(--qc-radius-field, 0.25rem);
+      --font-sans: "Montserrat", system-ui, sans-serif;
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Theme of this example: only the tier-1 tokens of the qti-components theme (qti-theme CONTRACT.md §8), all colours the page uses set explicitly.
+       item.css derives the rest for the items; the Tailwind classes read these same --qc-* tokens, never the --qti-* ones. -->
+  <style>
+    /* A ClassroomReady look-alike (classroomready.com): Montserrat, deep teal headings, an orange accent, black buttons with 8px corners,
+       white rounded cards on a warm page. A demo of the token mechanism, not their branding: no logo, no assets of theirs. */
+    html[data-qti-theme="classroomready"] {
+      color-scheme: light;
+      --qc-color-base-100: #ffffff;
+      --qc-color-base-content: #17262c;
+      --qc-color-primary: #e36414;
+      --qc-color-primary-content: #ffffff;
+      --qc-color-neutral: #000000;
+      --qc-color-neutral-content: #ffffff;
+      --qc-color-chip: #ffffff;
+      --qc-color-border: #c4cfd3;
+      --qc-color-info: #0f4c5c;
+      --qc-color-success: #2b7a4b;
+      --qc-color-warning: #fb8b24;
+      --qc-color-error: #9a031e;
+      --qc-radius-field: 0.5rem;
+      --qc-radius-selector: 0.5rem;
+      --qc-radius-box: 1rem;
+      --qc-border-width: 2px;
+      --qc-font-family: "Montserrat", system-ui, sans-serif;
+      --qc-font-family-heading: "Montserrat", system-ui, sans-serif;
+    }
+    body { margin: 0; background: #f7f3ee; color: var(--qc-color-base-content); font-family: "Montserrat", system-ui, sans-serif; }
+
+    /* Check, Next and See results: black buttons with 8px corners, as on the site; See results in the orange accent. The test controls
+       are restyled through their --button-* slots only (CONTRACT §11: tokens, no ::part()). */
+    test-end-attempt, test-next, test-submit {
+      --button-size: 3rem; --button-border-radius: 0.5rem;
+      --button-border-color: #000; --button-background-color: #000; --button-color: #fff;
+      --button-hover-background-color: #2a2a2a; --button-active-background-color: #3a3a3a;
+      --button-primary-background-color: #000; --button-primary-color: #fff;
+      --button-primary-hover-background-color: #2a2a2a; --button-primary-active-background-color: #3a3a3a;
+      font-weight: 600;
+    }
+    test-submit {
+      --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
+      --button-primary-background-color: var(--qc-color-primary);
+      --button-hover-background-color: #c9560f; --button-active-background-color: #b04b0d;
+      --button-primary-hover-background-color: #c9560f; --button-primary-active-background-color: #b04b0d;
+    }
+
+    /* The end-of-test feedback: <test-feedback> copies the qti-test-feedback's content into the page, so the classes the package
+       brings (cr-feedback, --high, --mid, --low) are styled here, in the document. */
+    .cr-feedback { --tone: var(--qc-color-success); border-top: 6px solid var(--tone); padding-top: 1.5rem; }
+    .cr-feedback--mid { --tone: var(--qc-color-warning); }
+    .cr-feedback--low { --tone: var(--qc-color-primary); }
+    .cr-feedback__heading { margin: 0 0 1rem; font-size: 1.75rem; font-weight: 800; color: var(--qc-color-info); }
+    .cr-feedback__score { margin: 0 0 1rem; font-size: 1.25rem; }
+    .cr-feedback__score strong { color: var(--tone); }
+    .cr-feedback__message { margin: 0 0 0.75rem; line-height: 1.6; }
+    .cr-feedback__steps { margin: 0 0 1rem; padding-left: 1.5rem; list-style: decimal; line-height: 1.6; }
+    .cr-feedback__steps li { margin-bottom: 0.5rem; }
+    .cr-feedback__reassurance { font-weight: 700; color: var(--qc-color-info); }
+
+    /* A question, or the results once the test is submitted */
+    html:not([data-view="item"]) .only-item, html:not([data-view="results"]) .only-results { display: none !important; }
+  </style>
+
+  <script type="module">
+    import "@citolab/qti-components"; // registers the components (test-submit and test-feedback included)
+    import "@qti-components/extended"; // the test plugins: test-stamp (the progress and the buttons below)
+    import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
+
+    // This page is the host. The components do the QTI; the host decides:
+    //  - the look: the --qc-* tokens and --button-* slots in the <style> above, and the markup around <test-container>
+    //  - the end: <test-submit> on the last question runs the test's outcome processing; on qc-test-submitted the page shows the
+    //    results, where <test-feedback> shows the qti-test-feedback (access="atEnd") that matches TEST_RESULT, with the score printed
+    //  - no saved state: a reloaded test that was already submitted would show no atEnd feedback until submit() runs again
+    //    (qti-components, known gap), so a reload starts the review again
+    // Everything else comes from the QTI: two tries and "a right answer is final" are the items' own (adaptive, completionStatus).
+
+    document.querySelector("qti-test").addEventListener("qc-test-submitted", () => {
+      document.documentElement.dataset.view = "results";
+      scrollTo({ top: 0 });
+    });
+  </script>
+</head>
+
+<!--
+  CLASSROOMREADY: a review quiz of ClassroomReady (classroomready.com) in their look (linear + individual, 2 attempts, feedback per try).
+  Check scores the question; once it is done (right, or the second try) Next goes on, and on the last question See results submits the
+  test. The results show the end-of-test feedback the package defines. Everything comes from the QTI.
+-->
+<body>
+  <qti-test navigate="item" src="../../classroomready/tests/assessment.xml">
+    <test-navigation class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-8">
+      <!-- The test's title, and the progress: one segment per question, filled once the question is done -->
+      <test-stamp class="block">
+        <template>
+          <header class="flex flex-col gap-1">
+            <p class="text-sm font-bold uppercase tracking-widest text-brand">Math review</p>
+            <h1 class="text-3xl font-extrabold text-heading sm:text-4xl">{{ test.title }}</h1>
+          </header>
+          <ol class="only-item mt-6 flex gap-2" aria-label="Progress">
+            <template type="repeat" repeat="{{ activeTestpart.items }}">
+              <li title="{{ item.title }}" class="h-2 flex-1 rounded-full {{ item.done ? 'bg-brand' : item.active ? 'bg-heading/40' : 'bg-line' }}"></li>
+            </template>
+          </ol>
+        </template>
+      </test-stamp>
+
+      <test-container class="only-item block rounded-box bg-surface p-6 shadow-[0_10px_30px_-12px_rgb(15_76_92/0.25)] sm:p-10">
+        <template>
+          <style>
+            /* The item's content lives in the test's shadow root, so the package's own classes and the QTI element names are styled here,
+               with the page's tokens (CONTRACT §11: no ::part(), no selectors on qti-components' own internals) */
+            .cr-review-eyebrow { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; font-size: 0.95rem; }
+            .cr-review-eyebrow__label {
+              padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--qc-color-primary); color: var(--qc-color-primary-content);
+              font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+            }
+            .cr-review-eyebrow__count { color: color-mix(in oklab, var(--qc-color-base-content) 70%, transparent); }
+            qti-prompt { display: block; margin-bottom: 1.25rem; font-size: 1.3rem; font-weight: 700; line-height: 1.4; color: var(--qc-color-info); }
+            qti-simple-choice { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+            math { font-size: 1.2em; }
+            /* After Check the theme shows the item's feedback block; the package's own words in it take the state colours */
+            .cr-feedback-correct, .cr-feedback-incorrect { font-weight: 800; }
+            .cr-feedback-correct { color: var(--qc-color-success); }
+            .cr-feedback-incorrect { color: var(--qc-color-error); }
+            qti-feedback-block p { margin: 0; }
+          </style>
+        </template>
+      </test-container>
+
+      <!-- Check while the question is open; Next once it is done (the item sets completionStatus: right, or the second wrong try);
+           See results on the last question -->
+      <test-stamp id="controls" class="only-item block">
+        <template>
+          <div class="flex flex-wrap items-center gap-4">
+            <template type="if" if="{{ !activeItem.done }}">
+              <test-end-attempt>Check</test-end-attempt>
+            </template>
+            <template type="if" if="{{ activeItem.done && activeItem.index < activeTestpart.items.length }}">
+              <test-next class="ml-auto">Next question</test-next>
+            </template>
+            <template type="if" if="{{ activeItem.done && activeItem.index == activeTestpart.items.length }}">
+              <test-submit class="ml-auto">See results</test-submit>
+            </template>
+          </div>
+        </template>
+      </test-stamp>
+
+      <!-- The results: the test's own end-of-test feedback, shown by <test-feedback> once the test is submitted -->
+      <section class="only-results flex flex-col gap-6 rounded-box bg-surface p-6 shadow-[0_10px_30px_-12px_rgb(15_76_92/0.25)] sm:p-10">
+        <test-feedback></test-feedback>
+        <div>
+          <button class="cursor-pointer rounded-field bg-black px-6 py-3 font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" onclick="location.reload()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Try the review again
+          </button>
+        </div>
+      </section>
+
+      <!-- About this example: where the package comes from and what our copy changes, so it is valid QTI 3 and plays the same in any player -->
+      <button class="fixed right-3 top-3 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-md hover:bg-page" aria-label="About this example" title="About this example" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-lg"></i></button>
+      <dialog id="about" class="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
+        <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6 text-sm leading-relaxed">
+          <div>
+            <h2 class="text-xl font-extrabold text-heading">About this example</h2>
+            <p class="text-ink/70">A review quiz by ClassroomReady (<a class="underline" href="https://www.classroomready.com/" target="_blank" rel="noopener">classroomready.com</a>), shown the way their product does: two tries per question with feedback, then the end-of-test feedback with the score. The look is a token look-alike, not their branding.</p>
+          </div>
+          <p><a class="font-semibold text-brand underline" href="https://assets.classroomready.com/qti/understanding-place-value/imsmanifest.xml" target="_blank" rel="noopener">Their original package</a>. This page plays our copy (<code>public/classroomready</code>), with three fixes so it is valid QTI 3 and behaves the same in any QTI 3 player:</p>
+          <ol class="flex list-decimal flex-col gap-2 pl-5">
+            <li><strong>A right answer ends the question.</strong> The items are <code>adaptive="true"</code> and set <code>completionStatus</code> to <code>completed</code> when the answer is right or after the second wrong try. In the original they are not adaptive, with <code>max-attempts="2"</code> on the test part: after "That's it!" the candidate still has a second attempt, and a non-adaptive attempt is scored again from the defaults, so a right answer can end as 0.</li>
+            <li><strong>The numbers in the choices are MathML</strong>, with the TeX kept as its annotation. In the original they are empty Quill spans (<code>&lt;span class="ql-formula" data-value="582\ 394"/&gt;</code>) that only their own player renders; another QTI player shows empty choices.</li>
+            <li><strong>Choice identifiers start with a letter</strong> (<code>choice-…</code>). An identifier that starts with a digit (<code>1cfd6ccf-…</code>) is not a valid QTI identifier.</li>
+          </ol>
+          <p class="text-ink/70">Not changed: with two questions <code>TEST_MISSED &lt;= 1</code> is HIGH for both 1/2 and 2/2, so the MID feedback cannot show. That is the test's design, not an error.</p>
+          <form method="dialog" class="flex justify-end"><button class="cursor-pointer rounded-field bg-black px-4 py-2 font-semibold text-white hover:bg-neutral-800">Close</button></form>
+        </div>
+      </dialog>
+    </test-navigation>
+  </qti-test>
+</body>
+
+</html>
