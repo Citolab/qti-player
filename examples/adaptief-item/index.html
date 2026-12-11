@@ -93,7 +93,7 @@
   Nakijken blijft actief tot het item zichzelf afrondt (completionStatus = completed).
 -->
 <body>
-  <qti-test navigate="item">
+  <qti-test navigate="item" src="../../adaptief-item/AssessmentTest.xml">
     <test-navigation class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pt-10">
       <header>
         <p class="text-sm text-brand">Mini-les, route bepaald door het item</p>
@@ -102,7 +102,7 @@
 
       <div id="rubric" role="note" class="hidden has-[qti-rubric-block]:block [&_math]:text-[1.15em]"></div>
 
-      <test-container test-url="../../adaptief-item/AssessmentTest.xml" class="block rounded-box border border-line bg-surface p-8 shadow-2xl shadow-black/40">
+      <test-container class="block rounded-box border border-line bg-surface p-8 shadow-2xl shadow-black/40">
         <template>
           <style>
             /* Item feedback lives in the test's shadow root, so it is styled here with the page's tokens */

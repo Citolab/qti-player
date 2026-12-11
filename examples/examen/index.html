@@ -115,7 +115,7 @@
   navigate="section": een hele opgave tegelijk. Scoren gebeurt op de achtergrond; Inleveren toont de score.
 -->
 <body>
-  <qti-test navigate="section">
+  <qti-test navigate="section" src="../../examen/depitems/kb-en-25-examenvariant.xml">
     <!-- Rendered inside every item-ref, around the question: the bookmark and its mark -->
     <template item-ref>
       <style>
@@ -195,7 +195,7 @@
         <aside id="stimuli" hidden aria-label="Tekst bij de vragen"
           class="invisible w-full max-lg:[&.invisible]:hidden border border-line p-6 text-[1.0625rem] leading-8 [font-family:var(--qc-font-family)] [&_*]:[font-family:inherit] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:w-[42%] lg:shrink-0 lg:overflow-y-auto [&_img]:h-auto [&_img]:w-full [&_p]:mb-3 [&_strong]:font-semibold [&_table]:w-full"></aside>
 
-        <test-container test-url="../../examen/depitems/kb-en-25-examenvariant.xml" class="block min-w-0 flex-1">
+        <test-container class="block min-w-0 flex-1">
           <template>
             <style>
               qti-item-body h2 { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; font-weight: 600; }
