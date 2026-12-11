@@ -12,6 +12,7 @@
   <script type="module">
     import "@citolab/qti-components"; // the test engine and the interactions
     import "./test-color-scheme.js"; // a plugin of our own: the light/dark switch (see the file)
+    import "@qti-components/extended"; // the plugins: here only test-feature-support-check, the banner above the test
   </script>
 </head>
 
@@ -19,8 +20,14 @@
   MINIMAAL: de kleinste speler. Alleen qti-test, test-navigation, test-container en de knoppen test-prev, test-end-attempt,
   test-next en test-submit, in het standaardthema. Geen script in de pagina; de keuzelijst zet alleen src op qti-test.
   Tailwind doet de indeling, niets meer. De schakelaar licht/donker is test-color-scheme, een plugin van één bestand.
+  Boven de toets staat test-feature-support-check: alleen in een browser die tekortschiet, een melding.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="item" src="../../formatief/AssessmentTest.xml">
     <!-- A top bar, a scrolling middle, a bottom bar: the bars stay in view, the item scrolls -->
     <test-navigation class="flex h-screen flex-col">

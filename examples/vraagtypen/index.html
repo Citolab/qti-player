@@ -111,6 +111,11 @@
   template item-ref, net als test-bookmark in het examen): je maakt ze in eigen volgorde, één poging per vraag.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="section" src="../../vraagtypen/AssessmentTest.xml">
     <!-- Rendered inside every item-ref: the question, and its own Nakijken button -->
     <template item-ref>

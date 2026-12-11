@@ -80,6 +80,11 @@
   Overzicht en Volgende. Elk antwoord wordt op de achtergrond gescoord (auto-score-items); Overzicht toont of een vraag beantwoord is; de punten volgen na Inleveren (test-submit).
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="item" src="../../facet/AssessmentTest.xml">
     <test-navigation auto-score-items class="flex min-h-screen flex-col">
       <!-- Top: the test, the question you are on, and a place for tools -->
