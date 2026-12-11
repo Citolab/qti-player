@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="nl" data-qti-theme="default">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tijdslimiet</title>
+
+  <!-- Tailwind, as every page here, for the layout only: no colours, the default theme paints -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <script type="module">
+    import "@citolab/qti-components"; // the test engine and the interactions
+    import "@qti-components/extended"; // the plugins: test-stamp here
+  </script>
+</head>
+
+<!--
+  TIJDSLIMIET: de toets heeft een tijdslimiet van twee minuten. De pagina voegt die limiet toe aan de toets
+  (qti-time-limits, max-time), toont de tijd die nog over is en zet bij tijd om de knoppen Volgende en
+  Inleveren uit. test-stamp laat zien of de toets is ingeleverd.
+-->
+<body>
+  <qti-test id="toets" navigate="item">
+    <test-navigation class="flex min-h-screen flex-col">
+      <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+        <p class="font-semibold">Resterend: <span id="resterend">2:00</span></p>
+        <p id="tijdsom" class="font-semibold" hidden>Tijd is om.</p>
+        <test-stamp>
+          <template>
+            <p>{{ activeTestpart.submitted ? 'Ingeleverd' : 'Nog niet ingeleverd' }}</p>
+          </template>
+        </test-stamp>
+        <test-submit>Inleveren</test-submit>
+      </header>
+
+      <main class="min-h-0 flex-1 overflow-y-auto">
+        <test-container class="mx-auto block max-w-3xl px-4 py-6"></test-container>
+      </main>
+
+      <footer class="flex items-center justify-between gap-2 px-4 py-3">
+        <test-end-attempt>Nakijken</test-end-attempt>
+        <div class="flex gap-2">
+          <test-prev>Vorige</test-prev>
+          <test-next>Volgende</test-next>
+        </div>
+      </footer>
+    </test-navigation>
+  </qti-test>
+
+  <script type="module">
+    const LIMIET = 120; // seconden
+    const toets = document.getElementById('toets');
+    const resterend = document.getElementById('resterend');
+
+    // The page adds the limit: the package itself stays as it is (formatief, no time limit).
+    toets.postLoadTestTransformCallback = async transformer =>
+      transformer.fn(xml => {
+        const test = xml.documentElement;
+        const limiet = xml.createElementNS(test.namespaceURI, 'qti-time-limits');
+        limiet.setAttribute('max-time', String(LIMIET));
+        test.insertBefore(limiet, test.querySelector('qti-test-part'));
+      });
+
+    // The time spent in the test, from the state: the running stretch counts up to now.
+    let tijd = null;
+    toets.addEventListener('qc-test-state-changed', ({ detail }) => {
+      tijd = detail.session.timing?.test ?? null;
+    });
+
+    const nogTeGaan = () => {
+      if (!tijd) return LIMIET;
+      const verstreken = tijd.spent + (tijd.since ? Date.now() - tijd.since : 0);
+      return Math.max(0, LIMIET - verstreken / 1000);
+    };
+
+    const toon = () => {
+      const s = Math.ceil(nogTeGaan());
+      resterend.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const klok = setInterval(toon, 1000);
+
+    // Time is up: the test is closed by the engine; the page takes the buttons away.
+    toets.addEventListener('qc-test-time-up', () => {
+      clearInterval(klok);
+      resterend.textContent = '0:00';
+      document.getElementById('tijdsom').hidden = false;
+      document.querySelectorAll('test-next, test-submit').forEach(knop => knop.setAttribute('disabled', ''));
+    });
+
+    toets.setAttribute('src', '../../formatief/AssessmentTest.xml');
+  </script>
+</body>
+
+</html>
