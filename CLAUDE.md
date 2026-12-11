@@ -23,7 +23,7 @@ pnpm vitest --config vitest.workspace.js tests/Player.test.ts -t "can move throu
 
 Browser tests (the tester page is the shell, `dist/index.html`; `tests/frame.ts` loads a page in a same-origin iframe): `tests/Examples.test.ts` (shell tabs, every example opens in its theme, the attempt counters read `activeItem.sessionControl.maxAttempts`, rekenen answer + Nakijken, examen hand-in) `tests/Adaptief.test.ts` (clicks through the two adaptive examples: answer, Nakijken, Volgende, checking the route and the final score) and `tests/Wikiwijs.test.ts` (the formative flow: wrong, wrong again, right; Volgende held until checked; the candidate grades the open question; Resultaat, then the review of a wrong question with the answer key).
 
-There is no linter configured. CI (`.github/workflows/publish.yml`) only installs, builds and deploys `dist/` to GitHub Pages on push to `main` — it does not run tests.
+There is no linter configured. CI (`.github/workflows/publish.yml`) installs and builds on every pull request and push to `main`, and deploys `dist/` to GitHub Pages only on push to `main` — it does not run tests.
 
 ## Architecture
 
