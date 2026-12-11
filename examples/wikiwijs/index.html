@@ -114,17 +114,35 @@
     //  - Start and Resultaat: pages of their own before and after the questions (data-view on <html>); the instruction is the test's own rubric block
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
-    //  - Nakijken: test-end-attempt runs the item's own response processing (max-attempts="0" in the package: as often as the candidate likes);
+    //  - the formative settings: the package is Kennisnet's own, unchanged; the page adds what the oefentoets plays with when it loads (below)
+    //  - Nakijken: test-end-attempt runs the item's own response processing (max-attempts="0", added by the page: as often as the candidate likes);
     //    what follows (the alert, Nakijken gone once SCORE reaches MAXSCORE, Volgende only after a check) is read from the stamp context
     //  - a changed answer must be checked again: the page keeps which questions changed since their last check and hands them to the
     //    stamp as itemData (item.data.dirty); the marks go, the alert goes and Volgende waits, as Wikiwijs does
-    //  - the open question (SCORE external-scored="human" in the package): the candidate grades it, setOutcomes puts the grade in SCORE;
+    //  - the open question (SCORE external-scored="human", added by the page): the candidate grades it, setOutcomes puts the grade in SCORE;
     //    the page keeps that it was graded (item.data.graded), until the answer changes
     //  - Resultaat ends the practice: every question is locked and shows its marks and, next to a wrong answer, the answer key
 
     const test = document.querySelector("qti-test"), KEY = "wikiwijs";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
     const inReview = () => "review" in html.dataset;
+
+    // The formative settings, on the original package as it loads (the package itself is linear, without qti-item-session-control):
+    // the part becomes nonlinear (the question list jumps anywhere) and every item may be checked as often as the candidate likes.
+    test.postLoadTestTransformCallback = (t) => t.fn((xml) => {
+      for (const part of xml.querySelectorAll("qti-test-part")) {
+        part.setAttribute("navigation-mode", "nonlinear");
+        part.querySelector(":scope > qti-item-session-control")?.remove();
+        const control = xml.createElementNS(part.namespaceURI, "qti-item-session-control");
+        control.setAttribute("max-attempts", "0");
+        part.prepend(control);
+      }
+    });
+    // An item with a SCORE but no response processing (the open question) is scored by a person: here the candidate grades it
+    test.postLoadTransformCallback = (t) => t.fn((xml) => {
+      if (xml.querySelector("qti-response-processing")) return;
+      xml.querySelector('qti-outcome-declaration[identifier="SCORE"]')?.setAttribute("external-scored", "human");
+    });
 
     // The answer key: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
     test.configContext = { correctResponseMode: "full", fullCorrectResponseOnlyWhenIncorrect: true };
@@ -202,7 +220,8 @@
 <!--
   WIKIWIJS TOETSEN: de oefentoets van Wikiwijs Toetsen (toetsen.wikiwijs.nl/player/…/formative), op de Kennisnet Demonstratietoets (CC BY-SA 4.0, 17 vraagtypen).
   Start vooraf, dan één vraag tegelijk in een witte kaart met Nakijken; rechts (of in een dropdown) de lijst met vragen en hun stand; Vorige en Volgende als zwevende knoppen,
-  Volgende pas na het nakijken; aan het eind het Resultaat. Het pakket is linear zonder item-session-control; de kopie zegt nonlinear en max-attempts="0", zoals Wikiwijs speelt.
+  Volgende pas na het nakijken; aan het eind het Resultaat. Het pakket is het origineel (linear, zonder item-session-control); de pagina maakt het bij het laden nonlinear met max-attempts="0", zoals Wikiwijs speelt,
+  en zet external-scored="human" op de open vraag (een item zonder responseprocessing).
 -->
 <body>
   <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
@@ -354,8 +373,8 @@
             <p class="text-sm text-ink/60">De oefentoets van Wikiwijs Toetsen: Start, één vraag per kaart met Nakijken, de vragenlijst met de stand ernaast, Resultaat.</p>
           </div>
           <ul class="divide-y divide-line text-sm">
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Navigatie<span class="block text-xs text-ink/50">navigation-mode op de testpart; het pakket is linear, de kopie nonlinear</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">nonlinear</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Pogingen per vraag<span class="block text-xs text-ink/50">qti-item-session-control max-attempts="0" in de kopie: zo vaak als je wilt, tot het goed is</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">onbeperkt</span></li>
+        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Navigatie<span class="block text-xs text-ink/50">navigation-mode op de testpart; het pakket is linear, de pagina maakt het nonlinear bij het laden (postLoadTestTransformCallback)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">nonlinear</span></li>
+        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Pogingen per vraag<span class="block text-xs text-ink/50">qti-item-session-control max-attempts="0", door de pagina toegevoegd: zo vaak als je wilt, tot het goed is</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">onbeperkt</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Nakijken<span class="block text-xs text-ink/50">test-end-attempt require-answer; zo vaak als je wilt; weg zodra SCORE gelijk is aan MAXSCORE (activeItem.score, activeItem.maxScore)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">per vraag</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Goed, deels goed, fout<span class="block text-xs text-ink/50">de eigen responseprocessing van het item; een test-stamp op numAttempts, score en maxScore; geen feedback in de items</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">3 alerts</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Volgende pas na het nakijken<span class="block text-xs text-ink/50">een marker uit de stamp (needs-check); een gewijzigd antwoord gaat als itemData naar de stamp (item.data.dirty); CSS doet de rest</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">:has()</span></li>
@@ -363,7 +382,7 @@
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Vragenlijst met de stand<span class="block text-xs text-ink/50">test-stamp met test-item-link; een &lt;details&gt; onder 1536px</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">○ ✕ ✓</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state en qc-test-navigated, ±10 regels</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Goed en fout in de vraag<span class="block text-xs text-ink/50">showCandidateCorrection na het nakijken (corrections); weg zodra je het antwoord wijzigt</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">✓ ✕</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">De open vraag kijk je zelf na<span class="block text-xs text-ink/50">external-scored="human" op SCORE; setOutcomes met Helemaal juist (1), Deels juist (0,5) of Helemaal onjuist (0)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">zelf</span></li>
+        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">De open vraag kijk je zelf na<span class="block text-xs text-ink/50">external-scored="human" op SCORE, door de pagina gezet (postLoadTransformCallback); setOutcomes met Helemaal juist (1), Deels juist (0,5) of Helemaal onjuist (0)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">zelf</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Na Resultaat: terugkijken<span class="block text-xs text-ink/50">de vragen op slot (disabled), goed en fout erin, het goede antwoord naast een fout antwoord (showCorrectResponse, correctResponseMode "full")</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">review</span></li>
         <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Nakijken door een server<span class="block text-xs text-ink/50">komt later via een hook in qti-components; de plek staat in het script</span></span></li>
           </ul>
