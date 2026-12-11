@@ -13,11 +13,11 @@ importers:
         version: 1.1.6
     devDependencies:
       '@citolab/qti-components':
-        specifier: 10.0.0-next.75
-        version: 10.0.0-next.75
+        specifier: 10.0.0-next.77
+        version: 10.0.0-next.77
       '@qti-components/extended':
         specifier: 1.0.0-next.11
-        version: 1.0.0-next.11(@citolab/qti-components@10.0.0-next.75)(@heximal/templates@0.1.5)(@lit/context@1.1.6)(lit@3.3.3)
+        version: 1.0.0-next.11(@citolab/qti-components@10.0.0-next.77)(@heximal/templates@0.1.5)(@lit/context@1.1.6)(lit@3.3.3)
       '@testing-library/dom':
         specifier: ^10.4.1
         version: 10.4.1
@@ -54,8 +54,8 @@ packages:
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
 
-  '@citolab/qti-components@10.0.0-next.75':
-    resolution: {integrity: sha512-7L91OeSK2phcLpWxIFrRlynRHc47sktYmBvwGc9OTGz59aZzPRilua7WAVTTFrLezLB8uugpUyk/5A2Huag+2Q==}
+  '@citolab/qti-components@10.0.0-next.77':
+    resolution: {integrity: sha512-bAiE12lFDoeYSlgz8+k6V+JavZKZsjhALWWvIJrvGR7aHddiMEAV/Nd2p0nImgi/OZJodurP83DcA5GZKJ8Pjw==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -743,7 +743,7 @@ snapshots:
 
   '@blazediff/core@1.9.1': {}
 
-  '@citolab/qti-components@10.0.0-next.75':
+  '@citolab/qti-components@10.0.0-next.77':
     dependencies:
       '@heximal/templates': 0.1.5
       '@lit/context': 1.1.6
@@ -855,9 +855,9 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@qti-components/extended@1.0.0-next.11(@citolab/qti-components@10.0.0-next.75)(@heximal/templates@0.1.5)(@lit/context@1.1.6)(lit@3.3.3)':
+  '@qti-components/extended@1.0.0-next.11(@citolab/qti-components@10.0.0-next.77)(@heximal/templates@0.1.5)(@lit/context@1.1.6)(lit@3.3.3)':
     dependencies:
-      '@citolab/qti-components': 10.0.0-next.75
+      '@citolab/qti-components': 10.0.0-next.77
       '@heximal/templates': 0.1.5
       '@lit/context': 1.1.6
       '@qti-components/utilities': 2.0.0-next.1(lit@3.3.3)
