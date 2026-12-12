@@ -91,11 +91,12 @@
     test.addEventListener("qc-item-rubric-placement", (e) => document.querySelector("#rubric").append(e.detail.element));
 
     // Feedback after Nakijken: the host takes the qti-feedback-block over (preventDefault) and shows its content in a dialog.
-    // Only right after a click on Nakijken; feedback that comes back with a restored session stays in the card.
-    let nakijken = false;
-    test.addEventListener("qc-test-end-attempt", () => { nakijken = true; setTimeout(() => (nakijken = false), 1000); }, true);
+    // Only for the item whose attempt just ended (Nakijken); feedback that comes back with a restored session stays in the card.
+    let checked;
+    test.addEventListener("qc-item-attempt-ended", (e) => (checked = e.detail.item));
     test.addEventListener("qc-feedback-show", (e) => {
-      if (e.detail.kind !== "block" || !nakijken) return;
+      if (e.detail.kind !== "block" || e.detail.element.closest("qti-assessment-item")?.identifier !== checked) return;
+      checked = undefined;
       e.preventDefault();
       const dialog = document.querySelector("#feedback");
       dialog.dataset.result = e.detail.element.classList.contains("qti-feedback-correct") ? "goed" : "uitleg";
