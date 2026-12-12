@@ -217,11 +217,8 @@
             <style>
               qti-assessment-item { display: block; max-width: 64rem; margin: 0 auto; }
               qti-item-body img { max-width: 100%; height: auto; }
-              /* The correctievoorschrift (rubric blocks for the scorer) reads as its own block */
-              qti-rubric-block[view="scorer"] { margin-top: 1.5rem; }
-              qti-rubric-block:has(> qti-content-body:empty) { display: none; }
-              /* An outcome declaration with view="scorer" is data, not content: never show it (qti-components shows [view] elements of the view) */
-              qti-outcome-declaration { display: none !important; }
+              /* The correctievoorschrift (rubric blocks for the scorer) reads as its own block; an empty one takes no space (the theme) */
+              qti-rubric-block[view="scorer"]:has(> qti-content-body:not(:empty)) { margin-top: 1.5rem; }
             </style>
           </template>
         </test-container>
