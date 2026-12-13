@@ -25,7 +25,7 @@ const pageDependencies = [
   '@citolab/qti-components/corrections-css',
   '@citolab/qti-components/qti-base',
   '@citolab/qti-components/qti-test/plugin-api',
-  '@qti-components/extended',
+  '@citolab/qti-components/extended',
   '@lit/context',
 ]
 

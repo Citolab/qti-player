@@ -31,7 +31,7 @@ Adding an example: a QTI package in `public/<id>/` (then `pnpm packages`), a cop
 
 ### Browser check
 
-Every page starts with `<test-feature-support-check>` from `@qti-components/extended`. In a browser that supports what a test needs it shows nothing; otherwise a banner above the test says so, red when the test does not run reliably (older than Chrome 125, for instance) and orange when only something optional is missing. The two Dutch messages are its `unsupported` and `limited` slots; the banner adds the browser, its version and what is missing.
+Every page starts with `<test-feature-support-check>` from `@citolab/qti-components/extended`. In a browser that supports what a test needs it shows nothing; otherwise a banner above the test says so, red when the test does not run reliably (older than Chrome 125, for instance) and orange when only something optional is missing. The two Dutch messages are its `unsupported` and `limited` slots; the banner adds the browser, its version and what is missing.
 
 ### Themes
 

@@ -91,7 +91,7 @@
 
   <script type="module">
     import "@citolab/qti-components/corrections"; // the components with the correction variants: the interactions can show the correct answer (test-show-correct-response)
-    import "@qti-components/extended"; // the test plugins: test-stamp, item links, bookmark, scoring, zoom, ...
+    import "@citolab/qti-components/extended"; // the test plugins: test-stamp, item links, bookmark, scoring, zoom, ...
     import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
 
     // This page is the host. The components do the QTI; the host decides:
@@ -180,7 +180,7 @@
             </template>
           </test-stamp>
           <!-- The correct answer, marked in the question (the corrections build); disabled for a question without an answer key (the open questions) -->
-          <test-show-correct-response class="tool text-sm" showcorrecttext="Goede antwoord" hidecorrecttext="Verberg goede antwoord" nocorrectresponsetext="Geen antwoordmodel"></test-show-correct-response>
+          <test-show-correct-response class="tool text-sm" show-correct-text="Goede antwoord" hide-correct-text="Verberg goede antwoord" no-correct-response-text="Geen antwoordmodel"></test-show-correct-response>
         </div>
         <!-- Candidate view: one line about the answer -->
         <test-scoring-feedback class="text-sm font-semibold text-slate-600 [html[data-view=scorer]_&]:hidden"
