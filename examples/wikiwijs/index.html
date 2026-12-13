@@ -176,12 +176,12 @@
 
     // A changed answer must be checked again before the candidate may go on
     test.addEventListener("qc-item-response-changed", () => { if (!inReview()) { dirty.add(current); graded.delete(current); savePage(); } });
-    // Nakijken: test-navigation has run the item's response processing before the request reaches qti-test, so the outcomes are in.
-    test.addEventListener("qc-test-end-attempt", (e) => {
-      // Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21; its design is open). The proposal: a cancelable
-      // event before response processing; the host calls preventDefault() and hands back the outcomes of its scoring service
-      // (detail.respondWith(promise)), and the library applies them and ends the attempt. Until then the item's own processing scores.
-      dirty.delete(e.detail?.itemId ?? current);
+    // Nakijken: the attempt ended and its outcomes are final, so the question counts as checked again.
+    // Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21; its design is open). The proposal: a cancelable
+    // event before response processing; the host calls preventDefault() and hands back the outcomes of its scoring service
+    // (detail.respondWith(promise)), and the library applies them and ends the attempt. Until then the item's own processing scores.
+    test.addEventListener("qc-item-attempt-ended", () => {
+      dirty.delete(current);
       savePage();
     });
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)

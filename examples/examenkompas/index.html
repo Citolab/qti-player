@@ -162,6 +162,14 @@
           </template>
         </test-view-toggle>
 
+        <!-- Inleveren: the simultaneous part is handed in as a whole. The stamp reads whether it was (activeTestpart.submitted), also when no question was opened first -->
+        <test-submit>Inleveren</test-submit>
+        <test-stamp>
+          <template>
+            <span class="text-sm font-semibold text-slate-600">{{ activeTestpart.submitted ? 'Ingeleverd' : 'Nog niet ingeleverd' }}</span>
+          </template>
+        </test-stamp>
+
         <!-- Scorer view only: Punten 0 … MAXSCORE. The engine scores closed questions itself (greyed); open questions (external-scored="human") the candidate scores with the correctievoorschrift -->
         <div class="hidden items-center gap-3 [html[data-view=scorer]_&]:flex">
           <span class="text-lg font-semibold">Punten</span>
@@ -209,11 +217,8 @@
             <style>
               qti-assessment-item { display: block; max-width: 64rem; margin: 0 auto; }
               qti-item-body img { max-width: 100%; height: auto; }
-              /* The correctievoorschrift (rubric blocks for the scorer) reads as its own block */
-              qti-rubric-block[view="scorer"] { margin-top: 1.5rem; }
-              qti-rubric-block:has(> qti-content-body:empty) { display: none; }
-              /* An outcome declaration with view="scorer" is data, not content: never show it (qti-components shows [view] elements of the view) */
-              qti-outcome-declaration { display: none !important; }
+              /* The correctievoorschrift (rubric blocks for the scorer) reads as its own block; an empty one takes no space (the theme) */
+              qti-rubric-block[view="scorer"]:has(> qti-content-body:not(:empty)) { margin-top: 1.5rem; }
             </style>
           </template>
         </test-container>
