@@ -116,7 +116,7 @@ test('wikiwijs: Volgende is locked until the question is checked, and again afte
   await w.start()
   await vi.waitFor(() => expect(w.nextLocked(), 'not checked yet').toBe(true))
   // Wikiwijs's list rule: a question opens only once every question before it is checked
-  const locked = (id: string) => w.doc.querySelector(`#dropdown test-item-link[item-id="${id}"]`)!.hasAttribute('inert')
+  const locked = (id: string) => w.doc.querySelector(`#dropdown test-item-link[item-id="${id}"]`)!.hasAttribute('disabled')
   await vi.waitFor(() => expect(locked('ITEM002'), 'ITEM001 not checked yet').toBe(true))
   expect(locked('ITEM001')).toBe(false)
 
@@ -143,7 +143,10 @@ test('wikiwijs: Volgende is locked until the question is checked, and again afte
 test('wikiwijs: the candidate grades the open question, and the marks follow the grade', async () => {
   const w = await openWikiwijs()
   await w.start()
-  await w.open('ITEM005')
+  // The list keeps ITEM005 disabled until ITEM001-004 are checked (the page's rule), so the test goes there through the test itself
+  const qti = w.qtiTest as QtiTest & { navigateTo(type: 'item', id: string): void }
+  qti.navigateTo('item', 'ITEM005')
+  await until(() => w.current() === 'ITEM005' && w.item()?.getAttribute('identifier') === 'ITEM005', 'ITEM005 did not open')
 
   const essay = 'qti-extended-text-interaction'
   const textarea = await until(() => w.item()?.querySelector(essay)?.shadowRoot?.querySelector('textarea'), 'no textarea')

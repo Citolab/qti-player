@@ -75,8 +75,8 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
   await t.click(await until(() => t.doc.querySelector<HTMLElement>('test-item-link.primary'), 'no Starten'))
   await until(() => t.view() === 'item' && t.current() === 'ITEM001', 'Starten opened no question')
   // Wikiwijs's list rule: a question opens only once it was reached (QTI's completionStatus leaves not_attempted when it is shown)
-  await vi.waitFor(() => expect(t.link('ITEM002').hasAttribute('inert'), 'not reached yet').toBe(true))
-  expect(t.link('ITEM001').hasAttribute('inert')).toBe(false)
+  await vi.waitFor(() => expect(t.link('ITEM002').hasAttribute('disabled'), 'not reached yet').toBe(true))
+  expect(t.link('ITEM001').hasAttribute('disabled')).toBe(false)
 
   await t.choose(choice('choice1')) // wrong
   // No feedback before hand-in: no alert, the list says answered (●), not right or wrong
@@ -85,13 +85,16 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
   expect(t.marked(choice('choice1'), 'incorrect')).toBe(false)
   expect(t.doc.querySelector('test-end-attempt'), 'no Nakijken in a toets').toBeNull()
 
+  // A click on a question not reached yet goes nowhere: Volgende below still reaches ITEM002 first
+  await t.click(t.link('ITEM003'))
+
   // Volgende reaches the next question, which then opens from the list too; the test steps on to ITEM005 the same way
   for (const id of ['ITEM002', 'ITEM003', 'ITEM004', 'ITEM005']) {
     await t.click(t.doc.querySelector<HTMLElement>('test-next')!)
     await until(() => t.current() === id && t.item()?.getAttribute('identifier') === id, `Volgende did not reach ${id}`)
   }
-  expect(t.link('ITEM002').hasAttribute('inert'), 'reached: it opens from the list').toBe(false)
-  expect(t.link('ITEM006').hasAttribute('inert')).toBe(true)
+  expect(t.link('ITEM002').hasAttribute('disabled'), 'reached: it opens from the list').toBe(false)
+  expect(t.link('ITEM006').hasAttribute('disabled')).toBe(true)
   const textarea = await until(() => t.item()?.querySelector('qti-extended-text-interaction')?.shadowRoot?.querySelector('textarea'), 'no textarea')
   textarea.value = 'Zon en wind vullen elkaar aan: als het niet waait, schijnt vaak de zon.'
   textarea.dispatchEvent(new Event('change', { bubbles: true }))
