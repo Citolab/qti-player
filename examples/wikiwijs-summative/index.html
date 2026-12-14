@@ -59,22 +59,23 @@
     }
     body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
 
-    /* The floating buttons (Vorige, Volgende): white, a hard shadow below. The test controls get the same through their slots. */
+    /* The floating buttons (Vorige, Volgende): white. The test controls get the same through their --button-* slots (tokens only:
+       the hard shadow below is the page's own buttons'; a control has no token for a shadow). */
     .floating, test-prev, test-next {
-      --test-button-size: 2.5rem; --test-button-border-radius: 0.25rem; --test-button-border-color: #fff; --test-button-background-color: #fff;
-      --test-button-color: #3e144e; --test-button-hover-background-color: #f6f4fb; --test-button-active-background-color: #edecf6;
-      --test-button-primary-background-color: #fff; --test-button-primary-color: #3e144e; --test-button-primary-hover-background-color: #f6f4fb; --test-button-primary-active-background-color: #edecf6;
-      font-weight: 600; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem;
+      --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: #fff; --button-background-color: #fff;
+      --button-color: #3e144e; --button-hover-background-color: #f6f4fb; --button-active-background-color: #edecf6;
+      --button-primary-background-color: #fff; --button-primary-color: #3e144e; --button-primary-hover-background-color: #f6f4fb; --button-primary-active-background-color: #edecf6;
+      font-weight: 600;
     }
-    test-prev::part(button), test-next::part(button) { padding-inline: 0.75rem; }
+    button.floating { box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem; }
     /* Starten, Toets inleveren: the aubergine button */
     .primary, test-submit {
-      --test-button-size: 2.5rem; --test-button-border-radius: 0.25rem; --test-button-border-color: var(--qc-color-primary); --test-button-background-color: var(--qc-color-primary);
-      --test-button-color: #fff; --test-button-hover-background-color: #4a1860; --test-button-active-background-color: #3e144e;
-      --test-button-primary-background-color: var(--qc-color-primary); --test-button-primary-color: #fff; --test-button-primary-hover-background-color: #4a1860; --test-button-primary-active-background-color: #3e144e;
-      font-weight: 600; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem;
+      --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
+      --button-color: #fff; --button-hover-background-color: #4a1860; --button-active-background-color: #3e144e;
+      --button-primary-background-color: var(--qc-color-primary); --button-primary-color: #fff; --button-primary-hover-background-color: #4a1860; --button-primary-active-background-color: #3e144e;
+      font-weight: 600;
     }
-    .primary::part(button), test-submit::part(button) { padding-inline: 0.75rem; }
+    button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; }
 
     /* The instruction (the test's rubric block): Wikiwijs's blue box, instead of the theme's grey callout */
     #instructie qti-rubric-block { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1rem; margin: 0; box-shadow: none; }
@@ -82,13 +83,14 @@
     #instructie .qti-align-center { text-align: center; }
 
     /* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
-    .nav-row { --test-button-border-color: transparent; --test-button-background-color: transparent; --test-button-border-radius: 0; --test-button-size: 2.5rem; --test-button-hover-background-color: #f6f4fb; font-family: "Roboto Slab", Georgia, serif; }
-    .nav-row::part(button) { justify-content: flex-start; padding: 0.5rem 1rem; gap: 0; }
-    /* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); QTI's
-       completionStatus says it: not_attempted until the item is shown. test-item-link has no disabled of its own, so the stamp sets the
+    .nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb; font-family: "Roboto Slab", Georgia, serif; }
+    /* The row's text is one span that fills the link, so it starts on the left (the control centres what it holds) */
+    .nav-row > .row-text { flex: 1; display: flex; align-items: center; text-align: left; }
+    /* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
+       page keeps which questions were shown (item.data.seen). test-item-link has no disabled of its own, so the stamp sets the
        HTML attribute inert on the link and the CSS greys it. After hand-in every question opens. */
     .nav-row[inert] { opacity: 0.45; }
-    html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --test-button-background-color: #edecf6; background: #edecf6; }
+    html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; }
 
     /* After hand-in: the alert under the question */
     .alert { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 0.25rem; }
@@ -126,9 +128,9 @@
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the summative settings: the package is Kennisnet's own, unchanged (the same one the oefentoets plays); the page adds what the toets
     //    plays with when it loads (below): a simultaneous part, one attempt per question. QTI then holds every score until the part is handed in.
-    //  - Toets inleveren: test-submit on the last question hands the part in; auto-score-items has scored each answer silently, submit releases it
+    //  - Toets inleveren: test-submit on the last question hands the part in; QTI scores every answer then (simultaneous)
     //  - after hand-in: the scorer view (the answer model of the open question), the open question graded by the candidate, then the result and the review
-    // What QTI knows is read in <test-stamp> templates: activeTestpart.submitted, item.valid / isDefaultResponse (answered), score, maxScore, externalScored.
+    // What QTI knows is read in <test-stamp> templates: activeTestpart.submitted, item.valid / isDefaultResponse (answered), score, maxScore; the page's own item.data (graded, seen, human).
 
     const test = document.querySelector("qti-test"), KEY = "wikiwijs-summative";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
@@ -145,23 +147,30 @@
         part.prepend(control);
       }
     });
-    // An item with a SCORE but no response processing (the open question) is scored by a person: here the candidate grades it after hand-in
-    test.postLoadTransformCallback = (t) => t.fn((xml) => {
+    // An item with a SCORE but no response processing (the open question) is scored by a person: here the candidate grades it after hand-in.
+    // The page keeps which items those are and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
+    const human = new Set();
+    test.postLoadTransformCallback = (t, itemRef) => t.fn((xml) => {
       if (xml.querySelector("qti-response-processing")) return;
       xml.querySelector('qti-outcome-declaration[identifier="SCORE"]')?.setAttribute("external-scored", "human");
+      human.add(itemRef.getAttribute("identifier"));
+      saveGraded();
     });
 
     // The answer key in review: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
     test.configContext = { correctResponseMode: "full", fullCorrectResponseOnlyWhenIncorrect: true };
 
     // Restore and deep link: the state (answers, position, and whether the part was handed in) is kept in sessionStorage, #/<id> opens that question.
-    // Next to it the page's own: which open questions the candidate graded (SCORE is declared with a default of 0, so the score cannot tell).
+    // Next to it the page's own: which open questions the candidate graded (SCORE is declared with a default of 0, so the score cannot tell),
+    // and which questions were reached (item.data.seen): a question in the list opens once it was reached.
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
     const graded = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:graded`) ?? "[]"));
+    const seen = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:seen`) ?? "[]"));
     const saveGraded = () => {
       sessionStorage.setItem(`${KEY}:graded`, JSON.stringify([...graded]));
-      test.itemData = [...graded].map((identifier) => ({ identifier, graded: true }));
+      sessionStorage.setItem(`${KEY}:seen`, JSON.stringify([...seen]));
+      test.itemData = [...new Set([...graded, ...seen, ...human])].map((identifier) => ({ identifier, graded: graded.has(identifier), seen: seen.has(identifier), human: human.has(identifier) }));
     };
     saveGraded();
 
@@ -170,6 +179,7 @@
     test.addEventListener("qc-test-navigated", (e) => {
       current = e.detail.id;
       first = false;
+      if (!seen.has(current)) { seen.add(current); saveGraded(); }
       history.replaceState(null, "", `#/${e.detail.id}`);
     });
     test.addEventListener("qc-item-rubric-placement", (e) => $("#instructie").replaceChildren(e.detail.element));
@@ -209,8 +219,8 @@
       test.showCorrectResponse(true);
       // Just handed in (not a restored session): the grading phase, the first open question not graded yet, else the result
       if (!handedIn) return;
-      const open = part.items.find((i) => i.externalScored == "human" && !i.data?.graded);
-      if (open) test.navigateTo("item", open.identifier);
+      const open = part.items.find((i) => i.data?.human && !i.data?.graded);
+      if (open) test.navigateTo("item", open.instance);
       else html.dataset.view = "resultaat";
     });
   </script>
@@ -230,8 +240,7 @@
     <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
   </test-feature-support-check>
   <qti-test navigate="item" src="../../wikiwijs/AssessmentTest.xml">
-    <!-- auto-score-items: every answer is scored silently; in a simultaneous part QTI holds the scores until the part is handed in -->
-    <test-navigation auto-score-items class="mx-auto flex min-h-screen w-full max-w-[1550px] flex-col px-3 py-6 lg:px-12">
+    <test-navigation class="mx-auto flex min-h-screen w-full max-w-[1550px] flex-col px-3 py-6 lg:px-12">
       <h1 class="mb-6 font-slab text-[22px] font-light">Kennisnet Demonstratietoets</h1>
 
       <div class="flex flex-1 items-start gap-6">
@@ -241,7 +250,7 @@
             <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg border border-page bg-surface px-3 py-1.5 font-semibold shadow-[0_3px_0_#c7b8d4] [&::-webkit-details-marker]:hidden">
               <span class="only-start">Start</span>
               <span class="only-resultaat">Resultaat</span>
-              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (activeItem.valid && !activeItem.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : activeItem.externalScored == 'human' && !activeItem.data.graded ? 'bi-pencil text-[#007ac3]' : activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
+              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (activeItem.valid && !activeItem.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : activeItem.data.human && !activeItem.data.graded ? 'bi-pencil text-[#007ac3]' : activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
               <i class="bi bi-chevron-down text-lg"></i>
             </summary>
             <div class="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto bg-surface py-2 shadow-[0_8px_24px_rgb(62_20_78/0.25)]">
@@ -249,7 +258,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?inert="{{ !activeTestpart.submitted && item.completionStatus == 'not_attempted' }}" item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.externalScored == 'human' ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.externalScored == 'human' && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                    <test-item-link ?inert="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -267,7 +276,7 @@
               <p class="mb-4">Dit is een toets. Je kunt elke vraag maar één keer beantwoorden. Pas als je de toets helemaal klaar hebt, zie je welke antwoorden goed zijn.</p>
               <h4 class="mb-2 font-slab font-semibold">Instructie voor leerling</h4>
               <div id="instructie" class="mb-6 w-full"></div>
-              <test-stamp><template><test-item-link class="primary" item-id="{{ activeTestpart.items[0].identifier }}">{{ activeTestpart.submitted ? 'Terugkijken' : 'Starten' }}</test-item-link></template></test-stamp>
+              <test-stamp><template><test-item-link class="primary" item-id="{{ activeTestpart.items[0].instance }}">{{ activeTestpart.submitted ? 'Terugkijken' : 'Starten' }}</test-item-link></template></test-stamp>
             </section>
 
             <section class="only-item flex flex-col">
@@ -285,9 +294,9 @@
               <test-stamp id="state">
                 <template>
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
-                  <template type="if" if="{{ activeTestpart.submitted && activeTestpart.items.some((i) => i.externalScored == 'human' && !i.data.graded) }}"><span class="grading hidden"></span></template>
+                  <template type="if" if="{{ activeTestpart.submitted && activeTestpart.items.some((i) => i.data.human && !i.data.graded) }}"><span class="grading hidden"></span></template>
                   <template type="if" if="{{ activeTestpart.submitted }}">
-                    <template type="if" if="{{ activeItem.externalScored == 'human' }}">
+                    <template type="if" if="{{ activeItem.data.human }}">
                       <div class="alert alert-info flex-wrap" role="group" aria-label="Kijk je antwoord zelf na">
                         <i class="bi bi-pencil"></i><span class="mr-auto">Deze vraag kijk je zelf na, met het antwoordmodel hierboven. Hoe goed is je antwoord?</span>
                         <button class="grade" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
@@ -295,13 +304,13 @@
                         <button class="grade" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
                       </div>
                     </template>
-                    <template type="if" if="{{ (activeItem.externalScored != 'human' || activeItem.data.graded) && activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore }}">
+                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore }}">
                       <div class="alert alert-success" role="alert"><i class="bi bi-check-lg"></i>Goed! Je antwoord klopt helemaal.</div>
                     </template>
-                    <template type="if" if="{{ (activeItem.externalScored != 'human' || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.score >= activeItem.maxScore) }}">
+                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.score >= activeItem.maxScore) }}">
                       <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-lg"></i>Je antwoord klopt niet helemaal. Het goede antwoord staat eronder.</div>
                     </template>
-                    <template type="if" if="{{ (activeItem.externalScored != 'human' || activeItem.data.graded) && activeItem.maxScore > 0 && !(activeItem.score > 0) }}">
+                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.maxScore > 0 && !(activeItem.score > 0) }}">
                       <div class="alert alert-danger" role="alert"><i class="bi bi-x-lg"></i>Je antwoord is niet goed. Het goede antwoord staat eronder.</div>
                     </template>
                   </template>
@@ -316,12 +325,12 @@
                   <p class="mb-6 text-lg">Je hebt <strong>{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</strong> van de {{ activeTestpart.items.length }} vragen goed. Klik op een vraag om je antwoord terug te zien; bij een fout antwoord staat het goede antwoord ernaast.</p>
                   <ol class="grid gap-1 sm:grid-cols-2">
                     <template type="repeat" repeat="{{ activeTestpart.items }}">
-                      <li><test-item-link item-id="{{ item.identifier }}" class="nav-row w-full"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag<span class="ml-auto text-sm text-ink/60">{{ item.score }} / {{ item.maxScore }}</span></test-item-link></li>
+                      <li><test-item-link item-id="{{ item.instance }}" class="nav-row w-full"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag<span class="ml-auto text-sm text-ink/60">{{ item.score }} / {{ item.maxScore }}</span></span></test-item-link></li>
                     </template>
                   </ol>
                 </template>
               </test-stamp>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:graded'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
@@ -337,7 +346,7 @@
             </div>
           </nav>
           <nav class="only-resultaat mt-3 flex items-center justify-between gap-1">
-            <test-stamp><template><test-item-link class="floating" item-id="{{ activeTestpart.items[activeTestpart.items.length - 1].identifier }}">Vorige</test-item-link></template></test-stamp>
+            <test-stamp><template><test-item-link class="floating" item-id="{{ activeTestpart.items[activeTestpart.items.length - 1].instance }}">Vorige</test-item-link></template></test-stamp>
           </nav>
         </div>
 
@@ -348,7 +357,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?inert="{{ !activeTestpart.submitted && item.completionStatus == 'not_attempted' }}" item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.externalScored == 'human' ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.externalScored == 'human' && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                  <test-item-link ?inert="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></test-item-link>
                 </template>
               </template>
             </test-stamp>
@@ -362,25 +371,48 @@
         <p>Een voorbeeld in de stijl van <a class="text-link underline" href="https://toetsen.wikiwijs.nl/player/4f19076e-9bb1-5886-b549-50e7da41163d/summative">Wikiwijs Toetsen</a> | <a class="text-link underline" href="../../">QTI Player Cookbook</a></p>
       </footer>
 
-      <!-- Wat laat dit voorbeeld zien? A checklist of what the QTI decides and what this page does itself. -->
-      <button class="fixed bottom-4 right-4 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-md hover:bg-[#f6f4fb]" aria-label="Wat laat dit voorbeeld zien?" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-lg"></i></button>
+      <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
+      <button class="fixed bottom-4 right-4 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-[#f6f4fb]" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
       <dialog id="about" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
           <div>
             <h2 class="font-slab text-xl font-semibold">Wat laat dit voorbeeld zien?</h2>
             <p class="text-sm text-ink/60">De toets van Wikiwijs Toetsen: Start, één vraag per kaart zonder nakijken, Toets inleveren, de open vraag zelf nakijken, Resultaat en terugkijken. Hetzelfde pakket als de oefentoets.</p>
           </div>
+          <section>
+          <h3 class="font-semibold">Hooks</h3>
+          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-line text-sm">
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Navigatie en inleveren<span class="block text-xs text-ink/50">navigation-mode en submission-mode op de testpart; het pakket is linear, de pagina maakt het nonlinear en simultaneous bij het laden (postLoadTestTransformCallback)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">simultaneous</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Eén poging per vraag<span class="block text-xs text-ink/50">qti-item-session-control max-attempts="1", door de pagina toegevoegd</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">1</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Scores pas na inleveren<span class="block text-xs text-ink/50">auto-score-items scoort elk antwoord stil; QTI houdt de scores vast tot de part is ingeleverd (test-submit)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">Toets inleveren</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Beantwoord of niet<span class="block text-xs text-ink/50">item.valid en isDefaultResponse in een test-stamp, tot activeTestpart.submitted</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">○ ●</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">De open vraag kijk je zelf na<span class="block text-xs text-ink/50">external-scored="human" op SCORE (postLoadTransformCallback); na inleveren eerst nakijken, met het antwoordmodel (view="scorer"); setOutcomes</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">zelf</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Terugkijken<span class="block text-xs text-ink/50">de vragen op slot (disabled), goed en fout erin (showCandidateCorrection), het goede antwoord naast een fout antwoord (showCorrectResponse, correctResponseMode "full")</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">review</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state (ook ingeleverd: session.submittedParts) en qc-test-navigated</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Nakijken door een server<span class="block text-xs text-ink/50">komt later via een hook in qti-components; de plek staat in het script</span></span></li>
+            <li class="py-2"><code class="text-xs font-semibold">postLoadTestTransformCallback</code><span class="block text-xs opacity-70">maakt de part nonlinear en simultaneous, met max-attempts="1"</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">postLoadTransformCallback</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">itemData</code><span class="block text-xs opacity-70">graded, seen en human: wat de pagina zelf bijhoudt, voor de stamp</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">configContext</code><span class="block text-xs opacity-70">het antwoordmodel naast een fout antwoord (correctResponseMode full)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij en onthoudt welke vragen bereikt zijn</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigate</code><span class="block text-xs opacity-70">toont de vraag en sluit de dropdown</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-part-submitted</code><span class="block text-xs opacity-70">net ingeleverd: naar de open vraag om na te kijken</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">setOutcomes</code><span class="block text-xs opacity-70">het cijfer dat de kandidaat de open vraag geeft</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-stamp-context-updated</code><span class="block text-xs opacity-70">na inleveren: scorer-view, de markeringen, het antwoordmodel</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rendered</code><span class="block text-xs opacity-70">zet disabled op elke vraag na inleveren</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">navigateTo</code><span class="block text-xs opacity-70">naar de eerste open vraag die nog geen cijfer heeft</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">&lt;template&gt;&lt;style&gt;</code><span class="block text-xs opacity-70">corrections-css in test-container</span></li>
           </ul>
-          <form method="dialog" class="flex justify-end"><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
+          </section>
+          <section>
+          <h3 class="font-semibold">In de stamp-templates</h3>
+          <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">markers is-last, grading</code><span class="block text-xs opacity-70">lege spans die de CSS met :has() leest: Toets inleveren in plaats van Volgende; tijdens het nakijken alleen de open vragen bereikbaar</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">?inert="{{ … }}"</code><span class="block text-xs opacity-70">zet inert op een test-item-link: een vraag opent pas als hij bereikt is (item.data.seen)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.submitted ? … : …</code><span class="block text-xs opacity-70">de knoppen, iconen en de melding na inleveren</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.items.some(…)</code><span class="block text-xs opacity-70">of er nog een open vraag zonder cijfer is</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
+          </ul>
+          </section>
+          <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/wikiwijs-summative/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
         </div>
       </dialog>
     </test-navigation>

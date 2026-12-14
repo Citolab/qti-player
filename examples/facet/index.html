@@ -63,7 +63,7 @@
     //  - where instructions go: nothing to do here, they show above the item, inside the card (the default)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
-    //  - scoring: auto-score-items on <test-navigation> scores every answer silently, the scores are held until the part is submitted (<test-submit> in the Overzicht)
+    //  - scoring: the part is simultaneous: QTI scores every answer when the part is submitted (<test-submit> in the Overzicht)
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
     const test = document.querySelector("qti-test"), KEY = "facet";
@@ -77,7 +77,7 @@
 <!--
   FACET: een toets in de indeling van Facet (nonlinear + simultaneous, 1 poging, geen feedback).
   Template: een paarse balk met de titel en "Vraag n van N", de vraag in een witte kaart, en onderin Vorige, de vraagnummers,
-  Overzicht en Volgende. Elk antwoord wordt op de achtergrond gescoord (auto-score-items); Overzicht toont of een vraag beantwoord is; de punten volgen na Inleveren (test-submit).
+  Overzicht en Volgende. De testpart is simultaneous: QTI scoort alles bij het inleveren; Overzicht toont of een vraag beantwoord is; de punten volgen na Inleveren (test-submit).
 -->
 <body>
   <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
@@ -86,7 +86,7 @@
     <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
   </test-feature-support-check>
   <qti-test navigate="item" src="../../facet/AssessmentTest.xml">
-    <test-navigation auto-score-items class="flex min-h-screen flex-col">
+    <test-navigation class="flex min-h-screen flex-col">
       <!-- Top: the test, the question you are on, and a place for tools -->
       <test-stamp class="block">
         <template>
@@ -117,49 +117,51 @@
       <test-stamp class="sticky bottom-0 block">
         <template>
           <footer class="flex items-center gap-2 bg-brand px-3 py-2 text-on-brand shadow-[0_-1px_0_rgb(255_255_255/0.1)]">
-            <test-prev class="[--test-button-border-radius:0.5rem] [--test-button-size:2.5rem] [--test-button-border-color:transparent] [--test-button-background-color:transparent] [--test-button-color:var(--qc-color-primary-content)] [--test-button-hover-background-color:rgb(255_255_255/0.14)] [&::part(button)]:pr-5 [&::part(button)]:text-sm [&::part(button)]:font-semibold [&::part(button)]:uppercase [&::part(button)]:tracking-wider"><i class="bi bi-chevron-left"></i>Vorige</test-prev>
+            <test-prev class="[--button-border-radius:0.5rem] [--button-size:2.5rem] [--button-border-color:transparent] [--button-background-color:transparent] [--button-color:var(--qc-color-primary-content)] [--button-hover-background-color:rgb(255_255_255/0.14)] text-sm font-semibold uppercase tracking-wider"><i class="bi bi-chevron-left"></i>Vorige</test-prev>
 
             <nav aria-label="Vragen" class="flex min-w-0 flex-1 justify-center gap-1 overflow-x-auto px-2">
               <template type="repeat" repeat="{{ activeTestpart.items }}">
-                <test-item-link item-id="{{ item.identifier }}"
-                  class="shrink-0 [--test-button-border-radius:0.5rem] [--test-button-size:2.5rem] [--test-button-border-color:transparent] [&::part(button)]:min-w-10 [&::part(button)]:px-2 [&::part(button)]:text-base [&::part(button)]:tabular-nums {{ item.active ? '[--test-button-background-color:white] [--test-button-color:var(--qc-color-primary)] [--test-button-hover-background-color:white] font-bold' : '[--test-button-background-color:transparent] [--test-button-color:var(--qc-color-primary-content)] [--test-button-hover-background-color:rgb(255_255_255/0.14)]' }}">{{ item.index ?? 'i' }}</test-item-link>
+                <test-item-link item-id="{{ item.instance }}"
+                  class="shrink-0 [--button-border-radius:0.5rem] [--button-size:2.5rem] [--button-border-color:transparent] min-w-10 text-base tabular-nums {{ item.active ? '[--button-background-color:white] [--button-color:var(--qc-color-primary)] [--button-hover-background-color:white] font-bold' : '[--button-background-color:transparent] [--button-color:var(--qc-color-primary-content)] [--button-hover-background-color:rgb(255_255_255/0.14)]' }}">{{ item.index ?? 'i' }}</test-item-link>
               </template>
             </nav>
 
             <button class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-solid border-white/30 bg-transparent px-4 text-sm font-semibold uppercase tracking-wider text-on-brand hover:bg-white/10" onclick="document.querySelector('#results').showModal()"><i class="bi bi-list-ul text-lg"></i>Overzicht</button>
 
-            <test-next class="[--test-button-border-radius:0.5rem] [--test-button-size:2.5rem] [--test-button-border-color:transparent] [--test-button-primary-background-color:transparent] [--test-button-primary-color:var(--qc-color-primary-content)] [--test-button-primary-hover-background-color:rgb(255_255_255/0.14)] [&::part(button)]:pl-5 [&::part(button)]:text-sm [&::part(button)]:font-semibold [&::part(button)]:uppercase [&::part(button)]:tracking-wider">Volgende<i class="bi bi-chevron-right"></i></test-next>
+            <test-next class="[--button-border-radius:0.5rem] [--button-size:2.5rem] [--button-border-color:transparent] [--button-primary-background-color:transparent] [--button-primary-color:var(--qc-color-primary-content)] [--button-primary-hover-background-color:rgb(255_255_255/0.14)] text-sm font-semibold uppercase tracking-wider">Volgende<i class="bi bi-chevron-right"></i></test-next>
           </footer>
         </template>
       </test-stamp>
 
-      <!-- Wat laat dit voorbeeld zien? A checklist of what the QTI decides and what this page does itself. -->
-      <button class="fixed right-3 top-3 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-md hover:bg-page" aria-label="Wat laat dit voorbeeld zien?" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-lg"></i></button>
+      <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
+      <button class="fixed right-3 top-3 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-page" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
       <dialog id="about" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
           <div>
             <h2 class="text-xl font-bold">Wat laat dit voorbeeld zien?</h2>
             <p class="text-sm text-ink/60">Een toets zoals in Facet: vrij bladeren, niets nakijken, aan het eind het overzicht.</p>
           </div>
+          <section>
+          <h3 class="font-semibold">Hooks</h3>
+          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-line text-sm">
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Navigatie<span class="block text-xs text-ink/50">navigation-mode op de testpart</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">nonlinear</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Inleveren<span class="block text-xs text-ink/50">submission-mode op de testpart</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">simultaneous</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Pogingen per vraag<span class="block text-xs text-ink/50">qti-item-session-control max-attempts</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">1</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Feedback na het nakijken<span class="block text-xs text-ink/50">qti-item-session-control show-feedback</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">uit</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Stil scoren op de achtergrond<span class="block text-xs text-ink/50">auto-score-items op test-navigation</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">aan</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Meerdere secties met sectienavigatie<span class="block text-xs text-ink/50">navigate="section" en test-section-link</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">1 sectie</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Route bepaald door de toets<span class="block text-xs text-ink/50">qti-branch-rule en qti-pre-condition</span></span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Route bepaald door het item<span class="block text-xs text-ink/50">adaptive="true" met een FASE-uitkomst</span></span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Eindscore en eindbericht<span class="block text-xs text-ink/50">qti-outcome-processing en qti-test-feedback</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">2 eindberichten</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Gewicht per vraag<span class="block text-xs text-ink/50">qti-weight op de item-refs</span></span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Instructies (rubric block)<span class="block text-xs text-ink/50">qti-rubric-block in de QTI</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">op toetsniveau</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Eigen JavaScript voor de instructies<span class="block text-xs text-ink/50">qc-item-rubric-placement, één regel</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">standaardplaats</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Leesteksten naast de vragen<span class="block text-xs text-ink/50">qti-assessment-stimulus-ref en een eigen script</span></span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Bladwijzers<span class="block text-xs text-ink/50">test-bookmark in een item-ref-template</span></span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Knop per vraag in het item<span class="block text-xs text-ink/50">test-bookmark of test-end-attempt in een &lt;template item-ref&gt;</span></span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state en qc-test-navigated, ±10 regels</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
           </ul>
-          <form method="dialog" class="flex justify-end"><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
+          </section>
+          <section>
+          <h3 class="font-semibold">In de stamp-templates</h3>
+          <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">categories.some(…)</code><span class="block text-xs opacity-70">laat de info-pagina’s (dep-informational, unscored) buiten de telling</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">valid &amp;&amp; !isDefaultResponse</code><span class="block text-xs opacity-70">of een vraag beantwoord is: een samengestelde voorwaarde</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">ternaries met --button-*</code><span class="block text-xs opacity-70">de expressie kiest per vraag de --button-*-slots als Tailwind-klassen: de actieve vraag wit</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">item.index ?? ’i’</code><span class="block text-xs opacity-70">de info-pagina krijgt een i in plaats van een nummer</span></li>
+          </ul>
+          </section>
+          <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/facet/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
         </div>
       </dialog>
 
@@ -193,7 +195,7 @@
                   <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => !(i.categories || []).some((c) => c == 'dep-informational' || c == 'unscored')) }}">
                     <tr class="border-b border-line/60">
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
-                      <td class="py-2 pr-3">{{ item.title || item.identifier }}</td>
+                      <td class="py-2 pr-3">{{ item.title || item.instance }}</td>
                       <td class="py-2 pr-3">
                         <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : !(item.numAttempts > 0) ? 'bg-brand/15 text-brand' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
                           {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : !(item.numAttempts > 0) ? 'beantwoord' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
