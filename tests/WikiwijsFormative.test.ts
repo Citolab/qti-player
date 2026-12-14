@@ -115,11 +115,17 @@ test('wikiwijs: Volgende is locked until the question is checked, and again afte
   await vi.waitFor(() => expect(w.doc.querySelector('#instructie qti-rubric-block')?.textContent).toContain('Welkom bij de Kennisnet Demonstratietoets'))
   await w.start()
   await vi.waitFor(() => expect(w.nextLocked(), 'not checked yet').toBe(true))
+  // Wikiwijs's list rule: a question opens only once every question before it is checked
+  const locked = (id: string) => w.doc.querySelector(`#dropdown test-item-link[item-id="${id}"]`)!.hasAttribute('inert')
+  await vi.waitFor(() => expect(locked('ITEM002'), 'ITEM001 not checked yet').toBe(true))
+  expect(locked('ITEM001')).toBe(false)
 
   await w.choose(choice('choice1'))
   expect(w.nextLocked()).toBe(true)
   await w.check()
   await vi.waitFor(() => expect(w.nextLocked(), 'checked').toBe(false))
+  await vi.waitFor(() => expect(locked('ITEM002'), 'ITEM001 checked: the next question opens').toBe(false))
+  expect(locked('ITEM003')).toBe(true)
   await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect'), 'the wrong choice is marked').toBe(true))
 
   // A changed answer: the marks and the alert go, Volgende waits for the next Nakijken

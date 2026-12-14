@@ -84,6 +84,9 @@
     /* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
     .nav-row { --test-button-border-color: transparent; --test-button-background-color: transparent; --test-button-border-radius: 0; --test-button-size: 2.5rem; --test-button-hover-background-color: #f6f4fb; font-family: "Roboto Slab", Georgia, serif; }
     .nav-row::part(button) { justify-content: flex-start; padding: 0.5rem 1rem; gap: 0; }
+    /* A question in the list opens only once every question before it is checked (Wikiwijs's own rule, not QTI's: the part is nonlinear).
+       test-item-link has no disabled of its own, so the stamp sets the HTML attribute inert on the link and the CSS greys it. */
+    .nav-row[inert] { opacity: 0.45; }
     html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --test-button-background-color: #edecf6; background: #edecf6; }
 
     /* After Nakijken: the alert under the question. The stamp leaves it out while the answer is changed again, until the next Nakijken. */
@@ -258,7 +261,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (item.externalScored != 'human' || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</test-item-link>
+                    <test-item-link ?inert="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (item.externalScored != 'human' || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -363,7 +366,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (item.externalScored != 'human' || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</test-item-link>
+                  <test-item-link ?inert="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.identifier }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (item.externalScored != 'human' || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</test-item-link>
                 </template>
               </template>
             </test-stamp>
