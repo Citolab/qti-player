@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="nl" data-qti-theme="default">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tijdslimiet</title>
+
+  <!-- Tailwind, as every page here, for the layout only: no colours, the default theme paints -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!-- The theme: the tier-1 --qc-* tokens; item.css derives the rest -->
+  <style>
+    html[data-qti-theme="default"] {
+      color-scheme: light;
+      --qc-color-base-100: oklch(100% 0 none);
+      --qc-color-base-content: oklch(28% 0.02 260);
+      --qc-color-primary: oklch(55% 0.2 260);
+      --qc-color-primary-content: oklch(100% 0 none);
+      --qc-color-neutral: oklch(60% 0.15 150);
+      --qc-color-neutral-content: oklch(100% 0 none);
+    }
+  </style>
+
+  <script type="module">
+    import "@citolab/qti-components"; // the test engine and the interactions
+    import "@citolab/qti-components/item.css"; // the item styles, derived from the theme tokens below
+    import "@citolab/qti-components/extended"; // the plugins: test-stamp here
+  </script>
+</head>
+
+<!--
+  TIJDSLIMIET: de toets heeft een tijdslimiet van twee minuten. De pagina voegt die limiet toe aan de toets
+  (qti-time-limits, max-time), toont de tijd die nog over is en zet bij tijd om de knoppen Volgende en
+  Inleveren uit. test-stamp laat zien of de toets is ingeleverd.
+-->
+<body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
+  <qti-test id="toets" navigate="item">
+    <test-navigation class="flex min-h-screen flex-col">
+      <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+        <p class="font-semibold">Resterend: <span id="resterend">2:00</span></p>
+        <p id="tijdsom" class="font-semibold" hidden>Tijd is om.</p>
+        <test-stamp>
+          <template>
+            <p>{{ activeTestpart.submitted ? 'Ingeleverd' : 'Nog niet ingeleverd' }}</p>
+          </template>
+        </test-stamp>
+        <div class="flex items-center gap-2">
+          <button class="flex cursor-pointer items-center gap-1.5 rounded-full border border-current/30 py-1 pl-1.5 pr-3 text-sm font-semibold" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><span aria-hidden="true" class="grid size-5 place-items-center rounded-full border border-current text-xs">?</span>Over dit voorbeeld</button>
+          <test-submit>Inleveren</test-submit>
+        </div>
+      </header>
+
+      <main class="min-h-0 flex-1 overflow-y-auto">
+        <test-container class="mx-auto block max-w-3xl px-4 py-6"></test-container>
+      </main>
+
+      <footer class="flex items-center justify-between gap-2 px-4 py-3">
+        <test-end-attempt>Nakijken</test-end-attempt>
+        <div class="flex gap-2">
+          <test-prev>Vorige</test-prev>
+          <test-next>Volgende</test-next>
+        </div>
+      </footer>
+    </test-navigation>
+  </qti-test>
+
+  <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
+  <dialog id="about" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-lg p-0 shadow-2xl backdrop:bg-black/50 bg-(--qc-color-base-100) text-(--qc-color-base-content)">
+    <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+      <div>
+        <h2 class="text-xl font-bold">Wat laat dit voorbeeld zien?</h2>
+        <p class="text-sm opacity-60">De formatieve toets met een tijdslimiet van twee minuten, die de pagina toevoegt.</p>
+      </div>
+          <section>
+          <h3 class="font-semibold">Hooks</h3>
+          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
+          <ul class="divide-y divide-current/15 text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">postLoadTestTransformCallback</code><span class="block text-xs opacity-70">voegt qti-time-limits max-time toe aan het pakket (deprecated in 10.x voor qc-test-transform, dat er nog niet is)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-state-changed</code><span class="block text-xs opacity-70">leest session.timing: de resterende tijd</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-time-up</code><span class="block text-xs opacity-70">zet Volgende en Inleveren uit</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">In de stamp-templates</h3>
+          <p class="text-sm opacity-60">Alleen {{ veld }} en een ternary: niets daarbuiten.</p>
+          </section>
+      <form method="dialog" class="flex items-center justify-between gap-4"><a class="text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/tijd/index.html" target="_blank" rel="noopener">Bekijk de html op GitHub</a><button class="cursor-pointer rounded border border-current px-4 py-2 font-semibold">Sluiten</button></form>
+    </div>
+  </dialog>
+
+  <script type="module">
+    const LIMIET = 120; // seconden
+    const toets = document.getElementById('toets');
+    const resterend = document.getElementById('resterend');
+
+    // The page adds the limit: the package itself stays as it is (formatief, no time limit).
+    toets.postLoadTestTransformCallback = async transformer =>
+      transformer.fn(xml => {
+        const test = xml.documentElement;
+        const limiet = xml.createElementNS(test.namespaceURI, 'qti-time-limits');
+        limiet.setAttribute('max-time', String(LIMIET));
+        test.insertBefore(limiet, test.querySelector('qti-test-part'));
+      });
+
+    // The time spent in the test, from the state: the running stretch counts up to now.
+    let tijd = null;
+    toets.addEventListener('qc-test-state-changed', ({ detail }) => {
+      tijd = detail.session.timing?.test ?? null;
+    });
+
+    const nogTeGaan = () => {
+      if (!tijd) return LIMIET;
+      const verstreken = tijd.spent + (tijd.since ? Date.now() - tijd.since : 0);
+      return Math.max(0, LIMIET - verstreken / 1000);
+    };
+
+    const toon = () => {
+      const s = Math.ceil(nogTeGaan());
+      resterend.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const klok = setInterval(toon, 1000);
+
+    // Time is up: the test is closed by the engine; the page takes the buttons away.
+    toets.addEventListener('qc-test-time-up', () => {
+      clearInterval(klok);
+      resterend.textContent = '0:00';
+      document.getElementById('tijdsom').hidden = false;
+      document.querySelectorAll('test-next, test-submit').forEach(knop => knop.setAttribute('disabled', ''));
+    });
+
+    toets.setAttribute('src', '../../formatief/AssessmentTest.xml');
+  </script>
+</body>
+
+</html>

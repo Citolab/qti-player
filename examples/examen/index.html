@@ -51,7 +51,7 @@
 
   <script type="module">
     import "@citolab/qti-components"; // registers the components
-    import "@qti-components/extended"; // the test plugins: test-stamp, item links, bookmark, scoring, zoom, ...
+    import "@citolab/qti-components/extended"; // the test plugins: test-stamp, item links, bookmark, scoring, zoom, ...
     import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
 
     // This page is the host. The components do the QTI; the host decides:
@@ -59,14 +59,16 @@
     //  - instructions: this test has none
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link (the examen navigates by section)
-    //  - scoring: auto-score-items on <test-navigation> scores every answer silently; Inleveren only shows an overview
-    //  - reading texts: the second script puts each qti-assessment-stimulus-ref text in the column next to the questions
+    //  - scoring: the part is simultaneous: QTI scores every answer when the part is submitted (<test-submit> in the dialog)
+    //  - reading texts: the player places each qti-assessment-stimulus-ref text in its question, in the item's own layout (text | question).
+    //    A column of its own for the texts needs qc-item-stimulus-place, which qti-components 10.0 does not have yet (10.x)
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that section
     const test = document.querySelector("qti-test"), KEY = "examen";
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    // The first navigation opens the restored position; a link in the address bar wins over that
+    // The first navigation opens the restored position; a link in the address bar wins over that. start-at names an item-ref, and this page's
+    // links are sections (navigate="section"), so here the link is still followed with navigateTo
     let first = true;
     test.addEventListener("qc-test-navigated", (e) => {
       const wanted = first && location.hash.slice(2);
@@ -76,63 +78,35 @@
     });
   </script>
 
-  <script type="module">
-    // Reading texts (qti-assessment-stimulus-ref): a question that refers to a text gets it in the column left of the questions, one box
-    // per text. The player fills the element with the matching data-stimulus-idref; it is created just before, on the event.
-    // The column shows the text of the question in view (the band near the top of the screen decides). A question without a text
-    // of its own (it has the text in the question itself) shows an empty column: never the text of another question.
-    const $ = (selector) => document.querySelector(selector);
-    const stimuli = $("#stimuli"), template = $("#stimulus-box"), testContainer = $("test-container");
-    const show = (id) => {
-      for (const box of stimuli.children) box.hidden = box.dataset.for !== id;
-      stimuli.classList.toggle("invisible", !id); // keeps its width, so the questions do not jump
-    };
-    const observer = new IntersectionObserver((entries) => {
-      const inView = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (inView) show(inView.target.querySelector("qti-assessment-stimulus-ref")?.identifier ?? null); // the text this question refers to, if any
-    }, { rootMargin: "-25% 0px -65% 0px" });
-    testContainer.addEventListener("qti-assessment-item-connected", (e) => observer.observe(e.detail));
-    testContainer.addEventListener("qti-assessment-stimulus-ref-connected", ({ element }) => {
-      let box = stimuli.querySelector(`[data-stimulus-idref="${element.identifier}"]`)?.closest("section");
-      if (!box) {
-        box = template.content.firstElementChild.cloneNode(true);
-        box.dataset.for = element.identifier;
-        box.querySelector("[data-stimulus-idref]").dataset.stimulusIdref = element.identifier;
-        box.hidden = true;
-        stimuli.append(box);
-        stimuli.hidden = false; // this section has texts: the column is there
-      }
-      // The item has a slot of its own for the text, and the player fills that one first: take the slot away, so the text goes left
-      element.closest("qti-assessment-item")?.querySelector(`[data-stimulus-idref="${element.identifier}"]`)?.remove();
-    });
-    $("qti-test").addEventListener("qc-test-navigate", () => { stimuli.replaceChildren(); stimuli.hidden = true; observer.disconnect(); });
-  </script>
 </head>
 
 <!--
   EXAMEN: een centraal examen op school (nonlinear + simultaneous, 3 opgaven).
-  Template: de tekst (qti-assessment-stimulus-ref) links en blijft staan, de vragen rechts. Links de opgaven met het aantal vragen en bladwijzers; elke vraag heeft een bladwijzer (test-bookmark) en een markering als hij gezet is.
-  navigate="section": een hele opgave tegelijk. Scoren gebeurt op de achtergrond; Inleveren toont de score.
+  Template: de tekst (qti-assessment-stimulus-ref) staat in de vraag, zoals het item hem indeelt. Links de opgaven met het aantal vragen en bladwijzers; elke vraag heeft een bladwijzer (test-bookmark).
+  navigate="section": een hele opgave tegelijk. De score is er pas na Inleveren (submit).
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
   <qti-test navigate="section" src="../../examen/depitems/kb-en-25-examenvariant.xml">
-    <!-- Rendered inside every item-ref, around the question: the bookmark and its mark -->
+    <!-- Rendered inside every item-ref, around the question: the bookmark. It paints itself (a filled icon once set); the page sets only
+         its --button-* slots. The overview lists the bookmarked questions. -->
     <template item-ref>
       <style>
         .item-tools { display: flex; justify-content: flex-end; margin-bottom: 0.25rem; font: 500 0.8125rem "IBM Plex Sans", system-ui, sans-serif; }
-        test-bookmark { display: inline-flex; align-items: center; gap: 0.375rem; cursor: pointer; padding: 0.25rem 0.625rem;
-          border: 1px solid color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 6%); background: var(--qc-color-base-100); color: color-mix(in oklab, var(--qc-color-base-content) 70%, transparent); }
-        test-bookmark:hover { border-color: var(--qc-color-base-content); }
-        test-bookmark[bookmarked] { border-color: oklch(70% 0.15 70); background: oklch(95% 0.06 85); color: oklch(35% 0.08 70); }
-        /* The mark: a bar along the whole question, so a bookmarked question is easy to find while scrolling */
-        .flag { display: none; }
-        test-bookmark[bookmarked] + .flag { display: block; position: absolute; inset-block: 0; left: 0; width: 4px; background: oklch(70% 0.15 70); }
+        .item-tools test-bookmark {
+          --button-size: 1.75rem; --button-border-color: color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 6%);
+          --button-background-color: var(--qc-color-base-100); --button-color: color-mix(in oklab, var(--qc-color-base-content) 70%, transparent);
+        }
       </style>
-      <div class="item-tools"><test-bookmark>Bladwijzer</test-bookmark><div class="flag"></div></div>
+      <div class="item-tools"><test-bookmark>Bladwijzer</test-bookmark></div>
       {{ xmlDoc }}
     </template>
 
-    <test-navigation auto-score-items class="flex min-h-screen flex-col">
+    <test-navigation class="flex min-h-screen flex-col">
       <header class="sticky top-0 z-20 border-b border-ink bg-surface">
         <div class="mx-auto flex max-w-[80rem] flex-wrap items-center gap-x-6 gap-y-2 py-2 pl-4 pr-16">
           <h1 class="mr-auto text-base font-semibold">Engels <span class="font-normal text-ink/60">vmbo kb 2025, examenvariant</span></h1>
@@ -150,8 +124,8 @@
                     <p class="text-ink/70">Nog geen bladwijzers. Zet er een bij een vraag om hem hier terug te vinden.</p>
                   </template>
                   <ul class="grid gap-1">
-                    <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => (test.plugins.bookmarks || []).includes(i.identifier)) }}">
-                      <li><test-item-link item-id="{{ item.identifier }}" class="block text-left">Vraag {{ item.index }}</test-item-link></li>
+                    <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => (test.plugins.bookmarks || []).includes(i.instance)) }}">
+                      <li><test-item-link item-id="{{ item.instance }}" class="block text-left">Vraag {{ item.index }}</test-item-link></li>
                     </template>
                   </ul>
                 </div>
@@ -178,8 +152,8 @@
                         <span class="block">Opgave {{ item.title }}</span>
                         <span class="flex items-center gap-2 text-xs font-normal text-ink/60">
                           {{ item.items.filter((i) => i.category != 'dep-informational').length }} vragen
-                          <template type="if" if="{{ item.items.filter((i) => (test.plugins.bookmarks || []).includes(i.identifier)).length > 0 }}">
-                            <span class="text-amber-700">★ {{ item.items.filter((i) => (test.plugins.bookmarks || []).includes(i.identifier)).length }} met bladwijzer</span>
+                          <template type="if" if="{{ item.items.filter((i) => (test.plugins.bookmarks || []).includes(i.instance)).length > 0 }}">
+                            <span class="text-amber-700">★ {{ item.items.filter((i) => (test.plugins.bookmarks || []).includes(i.instance)).length }} met bladwijzer</span>
                           </template>
                         </span>
                       </button>
@@ -192,16 +166,11 @@
         </nav>
 
         <div class="flex min-w-0 flex-1 flex-col items-start gap-8 lg:flex-row">
-        <aside id="stimuli" hidden aria-label="Tekst bij de vragen"
-          class="invisible w-full max-lg:[&.invisible]:hidden border border-line p-6 text-[1.0625rem] leading-8 [font-family:var(--qc-font-family)] [&_*]:[font-family:inherit] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:w-[42%] lg:shrink-0 lg:overflow-y-auto [&_img]:h-auto [&_img]:w-full [&_p]:mb-3 [&_strong]:font-semibold [&_table]:w-full"></aside>
 
         <test-container class="block min-w-0 flex-1">
           <template>
             <style>
               qti-item-body h2 { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; font-weight: 600; }
-              /* The item's own two columns (text | question) become one: the text is in the column on the left of the page */
-              .qti-layout-row { display: block; }
-              .qti-layout-row > [class*="qti-layout-col"] { width: auto; max-width: none; }
               /* Images fill their column; the pictures of the answers keep the size the item gives them */
               qti-item-body img:not(qti-simple-choice img, qti-simple-associable-choice img, qti-gap-img) { width: 100%; height: auto; }
               qti-simple-choice img, qti-simple-associable-choice img { max-width: 100%; height: auto; }
@@ -215,56 +184,69 @@
         </div>
       </div>
 
-      <!-- Wat laat dit voorbeeld zien? A checklist of what the QTI decides and what this page does itself. -->
-      <button class="fixed right-3 top-3 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-surface text-ink shadow-md hover:bg-page" aria-label="Wat laat dit voorbeeld zien?" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-lg"></i></button>
+      <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
+      <button class="fixed right-3 top-3 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-page" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
       <dialog id="about" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
           <div>
             <h2 class="text-xl font-bold">Wat laat dit voorbeeld zien?</h2>
             <p class="text-sm text-ink/60">Een examen: drie opgaven met leesteksten, bladwijzers en een overzicht.</p>
           </div>
+          <section>
+          <h3 class="font-semibold">Hooks</h3>
+          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-line text-sm">
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Navigatie<span class="block text-xs text-ink/50">navigation-mode op de testpart</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">nonlinear</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Inleveren<span class="block text-xs text-ink/50">submission-mode op de testpart</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">simultaneous</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Pogingen per vraag<span class="block text-xs text-ink/50">qti-item-session-control max-attempts</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">standaard</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Feedback na het nakijken<span class="block text-xs text-ink/50">qti-item-session-control show-feedback</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">standaard</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Stil scoren op de achtergrond<span class="block text-xs text-ink/50">auto-score-items op test-navigation</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">aan</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Meerdere secties met sectienavigatie<span class="block text-xs text-ink/50">navigate="section" en test-section-link</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">3 opgaven</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Route bepaald door de toets<span class="block text-xs text-ink/50">qti-branch-rule en qti-pre-condition</span></span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Route bepaald door het item<span class="block text-xs text-ink/50">adaptive="true" met een FASE-uitkomst</span></span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Eindscore en eindbericht<span class="block text-xs text-ink/50">qti-outcome-processing en qti-test-feedback</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">SCORE, MAXSCORE, PERCENTAGE</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Gewicht per vraag<span class="block text-xs text-ink/50">qti-weight op de item-refs</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">43 gewichten</span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Instructies (rubric block)<span class="block text-xs text-ink/50">qti-rubric-block in de QTI</span></span></li>
-        <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Eigen JavaScript voor de instructies<span class="block text-xs text-ink/50">qc-item-rubric-placement, één regel</span></span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Leesteksten naast de vragen<span class="block text-xs text-ink/50">qti-assessment-stimulus-ref en een eigen script</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">tweede script voor de teksten</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Bladwijzers<span class="block text-xs text-ink/50">test-bookmark in een item-ref-template</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">per vraag en in de lijst</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Knop per vraag in het item<span class="block text-xs text-ink/50">test-bookmark of test-end-attempt in een &lt;template item-ref&gt;</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">Bladwijzer per vraag</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state en qc-test-navigated, ±10 regels</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">navigateTo, in qc-test-navigated</code><span class="block text-xs opacity-70">een link #/&lt;opgave&gt;: start-at neemt geen sectie, dus de pagina navigeert na de eerste navigatie</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">een bladwijzer (test-bookmark) bij elke vraag</span></li>
           </ul>
-          <form method="dialog" class="flex justify-end"><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
+          </section>
+          <section>
+          <h3 class="font-semibold">In de stamp-templates</h3>
+          <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">test.plugins.bookmarks.includes(item.instance)</code><span class="block text-xs opacity-70">de bladwijzers die test-bookmark in de state bewaart: per vraag, per opgave en in het Overzicht</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">item.items.filter(…)</code><span class="block text-xs opacity-70">per opgave het aantal vragen met een bladwijzer</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">valid &amp;&amp; !isDefaultResponse</code><span class="block text-xs opacity-70">of een vraag beantwoord is: een samengestelde voorwaarde</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.submitted ? … : …</code><span class="block text-xs opacity-70">de knop en de kop na Inleveren</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">categories.some(…)</code><span class="block text-xs opacity-70">laat de info-pagina’s (dep-informational, unscored) buiten de telling</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
+          </ul>
+          </section>
+          <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/examen/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
         </div>
       </dialog>
 
       <!-- Overzicht: statistics from the state of the test (the stamp context), no code. A full report comes later. -->
       <dialog id="results" class="m-auto w-[min(40rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
         <div class="flex max-h-[85vh] flex-col gap-5 overflow-y-auto p-6">
-          <h2 class="text-xl font-bold">Ingeleverd</h2>
-          <test-stamp>
+          <test-stamp class="flex flex-col gap-5">
             <template>
-              <div class="grid grid-cols-3 gap-3 text-center">
+              <!-- A simultaneous part holds the scores until it is submitted: before that the overview shows answered or not, after it the scores -->
+              <h2 class="text-xl font-bold">{{ activeTestpart.submitted ? 'Ingeleverd' : 'Inleveren' }}</h2>
+              <div class="grid {{ activeTestpart.submitted ? 'grid-cols-3' : 'grid-cols-2' }} gap-3 text-center">
                 <div class="rounded-field bg-page p-3">
                   <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.index && (i.valid && !i.isDefaultResponse)).length }} / {{ activeTestpart.items.filter((i) => i.index).length }}</p>
                   <p class="text-sm text-ink/60">beantwoord</p>
                 </div>
-                <div class="rounded-field bg-page p-3">
-                  <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
-                  <p class="text-sm text-ink/60">helemaal goed</p>
-                </div>
+                <template type="if" if="{{ activeTestpart.submitted }}">
+                  <div class="rounded-field bg-page p-3">
+                    <p class="text-2xl font-bold tabular-nums">{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</p>
+                    <p class="text-sm text-ink/60">helemaal goed</p>
+                  </div>
+                </template>
                 <div class="rounded-field bg-page p-3">
                   <p class="text-2xl font-bold tabular-nums">{{ (test.plugins.bookmarks || []).length }}</p>
                   <p class="text-sm text-ink/60">met bladwijzer</p>
                 </div>
               </div>
+
+              <template type="if" if="{{ !activeTestpart.submitted }}">
+                <p class="text-sm text-ink/60">Je ziet je punten nadat je hebt ingeleverd. Daarna kun je niet meer wijzigen.</p>
+                <test-submit class="self-end">Inleveren</test-submit>
+              </template>
 
               <table class="w-full text-left text-sm">
                 <thead><tr class="border-b border-line text-ink/60"><th class="py-2 pr-3 font-medium">#</th><th class="py-2 pr-3 font-medium">Vraag</th><th class="py-2 pr-3 font-medium">Antwoord</th><th class="py-2 text-right font-medium">Bladwijzer</th></tr></thead>
@@ -272,13 +254,13 @@
                   <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => !(i.categories || []).some((c) => c == 'dep-informational' || c == 'unscored')) }}">
                     <tr class="border-b border-line/60">
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
-                      <td class="py-2 pr-3">{{ item.title || item.identifier }}</td>
+                      <td class="py-2 pr-3">{{ item.title || item.instance }}</td>
                       <td class="py-2 pr-3">
-                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
-                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
+                        <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-ink/60' : !(item.numAttempts > 0) ? 'bg-brand/15 text-brand' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
+                          {{ !(item.valid && !item.isDefaultResponse) ? 'niet ingevuld' : !(item.numAttempts > 0) ? 'beantwoord' : item.maxScore > 0 && item.score >= item.maxScore ? 'goed' : item.score > 0 ? 'deels goed' : 'fout' }}
                         </span>
                       </td>
-                      <td class="py-2 text-right">{{ (test.plugins.bookmarks || []).includes(item.identifier) ? '★' : '–' }}</td>
+                      <td class="py-2 text-right">{{ (test.plugins.bookmarks || []).includes(item.instance) ? '★' : '–' }}</td>
                     </tr>
                   </template>
                 </tbody>
@@ -294,10 +276,6 @@
     </test-navigation>
   </qti-test>
 
-  <!-- One box per reading text (see the script above) -->
-  <template id="stimulus-box">
-    <section><div class="qti-shared-stimulus" data-stimulus-idref></div></section>
-  </template>
 </body>
 
 </html>

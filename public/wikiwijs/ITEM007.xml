@@ -32,7 +32,7 @@
     <qti-item-body>
         <div>
             <p>Koppel het natuurkundige verschijnsel aan de juiste eenheid:</p>
-            <qti-match-interaction response-identifier="RESPONSE">
+            <qti-match-interaction response-identifier="RESPONSE" max-associations="3">
                 <qti-simple-match-set>
                     <qti-simple-associable-choice identifier="left_vermogen" match-max="1">Vermogen</qti-simple-associable-choice>
                     <qti-simple-associable-choice identifier="left_druk" match-max="1">Druk</qti-simple-associable-choice>

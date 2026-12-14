@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until } from './frame'
+import { closeFrame, openPage, until, type QtiTest } from './frame'
 
 /**
  * The cookbook: the shell with its toolbar, and every example as a page of its own.
@@ -8,7 +8,7 @@ import { closeFrame, openPage, until } from './frame'
 
 afterEach(closeFrame)
 
-const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs', 'classroomready', 'minimal']
+const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs-formative', 'wikiwijs-summative', 'classroomready', 'minimal', 'tijd']
 
 test('the shell shows an example per tab', async () => {
   const { doc } = await openPage('index.html#/rekenen', '#examples a')
@@ -35,6 +35,12 @@ test.each(examples)('%s: opens with the first item or section on screen, in its 
   expect(html.dataset.qtiTheme).toBeTruthy()
   // minimal loads no theme at all (no item.css); the others bring item.css, which arrives with the module imports and may land after the first item
   if (id !== 'minimal') await until(() => getComputedStyle(html).getPropertyValue('--qti-color-primary') !== '', `${id} has no theme`)
+
+  // every example checks the browser first; the test's Chromium has it all, so no banner
+  const check = doc.querySelector<HTMLElement & { status: string }>('test-feature-support-check')
+  expect(check, `${id} has no feature check`).toBeTruthy()
+  expect(check!.status).toBe('supported')
+  expect(check!.getBoundingClientRect().height).toBe(0)
 })
 
 // The attempt counter reads the attempts allowed from the stamp's activeItem.sessionControl.maxAttempts (0 is unlimited); adaptief-item
@@ -87,6 +93,8 @@ test('rekenen: a wrong sum gets a tip, the right one is scored', async () => {
 test('examen: three opgaven, handing in shows the overview', async () => {
   const { doc } = await openPage('examples/examen/index.html')
   await until(() => doc.querySelectorAll('test-section-link').length === 3, 'the opgaven are not listed')
+  // hand-in gives an attempt only to the items the candidate opened (qti-components submitTestPart): wait until the first opgave is on screen
+  await until(() => doc.querySelector('test-container')!.shadowRoot?.querySelector('qti-assessment-item'), 'the first opgave is not on screen')
 
   const dialog = doc.querySelector('#results') as HTMLDialogElement
   ;(Array.from(doc.querySelectorAll('button')).find(b => b.textContent?.includes('Inleveren')) as HTMLElement).click()
@@ -94,6 +102,20 @@ test('examen: three opgaven, handing in shows the overview', async () => {
   // nothing is answered yet: the overview lists the questions of the opened opgave, all "niet ingevuld"
   await until(() => dialog.querySelectorAll('tbody tr').length > 0, 'no overview in the dialog')
   expect(dialog.querySelector('tbody')!.textContent).toContain('niet ingevuld')
+
+  // a simultaneous part holds its scores until it is submitted: no scores yet, the dialog offers to hand in
+  expect(dialog.querySelector('h2')!.textContent).toBe('Inleveren')
+  expect(dialog.textContent).not.toContain('helemaal goed')
+  ;(dialog.querySelector('test-submit') as HTMLElement).click()
+  await until(() => dialog.querySelector('h2')!.textContent === 'Ingeleverd', 'handing in did not show the scores')
+  expect(dialog.textContent).toContain('helemaal goed')
+  expect(dialog.querySelector('test-submit')).toBeNull()
+})
+
+test('facet: a link in the address bar opens that item directly (start-at)', async () => {
+  const { frame } = await openPage('examples/facet/index.html#/ITEM004-TEST')
+  const win = frame.contentWindow!
+  await until(() => win.location.hash === '#/ITEM004-TEST' && (frame.contentDocument!.querySelector('qti-test') as unknown as QtiTest).state?.session.navItemRefId === 'ITEM004-TEST', 'the linked item did not open')
 })
 
 test('minimal: the package list loads another test through src on qti-test', async () => {

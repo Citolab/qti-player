@@ -92,7 +92,7 @@
 
   <script type="module">
     import "@citolab/qti-components"; // registers the components (test-submit and test-feedback included)
-    import "@qti-components/extended"; // the test plugins: test-stamp (the progress and the buttons below)
+    import "@citolab/qti-components/extended"; // the test plugins: test-stamp (the progress and the buttons below)
     import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
 
     // This page is the host. The components do the QTI; the host decides:
@@ -116,6 +116,11 @@
   test. The results show the end-of-test feedback the package defines. Everything comes from the QTI.
 -->
 <body>
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">This browser cannot run this review properly. Use a newer browser, or update this one.</span>
+    <span slot="limited">This browser does not support everything in this review. Some parts may not work as intended.</span>
+  </test-feature-support-check>
   <qti-test navigate="item" src="../../classroomready/tests/assessment.xml">
     <test-navigation class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-8">
       <!-- The test's title, and the progress: one segment per question, filled once the question is done -->
@@ -199,6 +204,22 @@
             <li><strong>Choice identifiers start with a letter</strong> (<code>choice-…</code>). An identifier that starts with a digit (<code>1cfd6ccf-…</code>) is not a valid QTI identifier.</li>
           </ol>
           <p class="text-ink/70">Not changed: with two questions <code>TEST_MISSED &lt;= 1</code> is HIGH for both 1/2 and 2/2, so the MID feedback cannot show. That is the test's design, not an error.</p>
+          <section>
+            <h3 class="font-semibold text-heading">Hooks</h3>
+            <p class="text-ink/60">Where the page steps into the components: properties, events and templates from the host API.</p>
+            <ul class="divide-y divide-line">
+              <li class="py-2"><code class="text-xs font-semibold">qc-test-submitted</code><span class="block text-xs opacity-70">switches the page to the results</span></li>
+              <li class="py-2"><code class="text-xs font-semibold">&lt;test-feedback&gt;</code><span class="block text-xs opacity-70">shows the test's own end-of-test feedback (access="atEnd") that matches TEST_RESULT, with the score printed</span></li>
+            </ul>
+          </section>
+          <section>
+            <h3 class="font-semibold text-heading">In the stamp templates</h3>
+            <p class="text-ink/60">What the templates do beyond {{ field }}, repeat and if:</p>
+            <ul class="divide-y divide-line">
+              <li class="py-2"><code class="text-xs font-semibold">activeItem.done, activeItem.index</code><span class="block text-xs opacity-70">Check while the question is open; Next, or See results on the last question, once it is done</span></li>
+              <li class="py-2"><code class="text-xs font-semibold">ternaries with classes</code><span class="block text-xs opacity-70">the expression picks the Tailwind classes of each progress segment (done, active, to come)</span></li>
+            </ul>
+          </section>
           <form method="dialog" class="flex justify-end"><button class="cursor-pointer rounded-field bg-black px-4 py-2 font-semibold text-white hover:bg-neutral-800">Close</button></form>
         </div>
       </dialog>
