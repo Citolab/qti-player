@@ -17,10 +17,10 @@ The player holds no opinion of its own: all behaviour comes from the QTI package
 | `adaptief-item`  | `examples/adaptief-item`      | `public/adaptief-item`  | nacht (dark)      | The same four steps, adaptive **in the item**: one `adaptive="true"` item per step |
 | `rekenen`        | `examples/rekenen`            | `public/rekenen`      | rekenen             | Rekenopdrachten: free order, 3 attempts, tip then explanation         |
 | `examen`         | `examples/examen`             | `public/examen`       | examen              | Examen (Engels KB 2025 examenvariant): sections, simultaneous, hand in |
-| `examenkompas`   | `examples/examenkompas`       | `public/examenkompas` | examenkompas        | Examenkompas (aardrijkskunde BB 2023, half the questions): one question at a time, Nakijken (scorer view + Punten for the open questions), a toolbar of plugins (bookmark, zoom, character sheet), host data per question (`initContext`: name, domain, points) |
+| `examenkompas`   | `examples/examenkompas`       | `public/examenkompas` | examenkompas        | Examenkompas (aardrijkskunde BB 2023, half the questions): one question at a time, Nakijken (scorer view + Punten for the open questions), a toolbar of plugins (bookmark, zoom, character sheet), host data per question (`itemData`: name, domain, points) |
 | `wikiwijs-formative` | `examples/wikiwijs-formative` | `public/wikiwijs`     | wikiwijs            | The Wikiwijs Toetsen oefentoets (Kennisnet Demonstratietoets, CC BY-SA 4.0, 17 question types): Start, one question per card with Nakijken and an alert (goed / nog niet helemaal / niet goed), unlimited attempts, Volgende only after a check, the question list with ○ ✕ ✓ beside it or as a dropdown, Resultaat |
 | `wikiwijs-summative` | `examples/wikiwijs-summative` | `public/wikiwijs`     | wikiwijs            | The Wikiwijs Toetsen toets, on the same package: the page makes the part `simultaneous` with `max-attempts="1"`; no feedback until Toets inleveren (`test-submit`), then the candidate grades the open question, Resultaat and the review with marks and the answer key |
-| `minimal`        | `examples/minimal`            | any of the above      | none (no item.css)  | The smallest player: `qti-test` with `test-prev`, `test-end-attempt`, `test-next`, `test-submit`, without any theme CSS (not even `item.css`), Tailwind for the layout only and no script of its own; a `<select>` switches between every package here, and `test-color-scheme.js` next to the page is a one-file plugin of our own (a light/dark switch) |
+| `minimal`        | `examples/minimal`            | any of the above      | none (no item.css)  | The smallest player: `qti-test` with `test-prev`, `test-end-attempt`, `test-next`, `test-submit`, without any theme CSS (not even `item.css`), Tailwind for the layout only and no script of its own; a `<select>` switches between every package here, and a plain button switches light/dark (`color-scheme`) |
 
 `index.html` is only the shell: the toolbar and an iframe. `#/<example>/<item>` deep-links to an item, e.g. `#/formatief/KOFSCHIP`.
 
@@ -45,7 +45,7 @@ The theme is the tier-1 tokens of the 10.0 theme (`--qc-color-primary`, `--qc-ra
 | `navigation-mode="linear"`                                   | progress `steps`, no jumping back                                             |
 | `navigation-mode="nonlinear"`                                | item buttons + previous                                                       |
 | `submission-mode="individual"`                               | **Nakijken** button (`<test-end-attempt>`) + attempt badge                  |
-| `submission-mode="simultaneous"`                             | items are scored silently on every change (`autoScoreItems`), **Inleveren**   |
+| `submission-mode="simultaneous"`                             | scores held until hand-in, **Inleveren**                                      |
 | `<qti-item-session-control max-attempts="2">`                | Nakijken locks after 2 attempts or a correct answer, then Volgende unlocks  |
 | `<qti-item-session-control show-feedback="true/false">`      | whether feedback stays visible after the last attempt                         |
 | `qti-feedback-inline` / `qti-feedback-block`                 | inline feedback per choice, plus a block with a hint (attempt 1) or explanation (attempt 2) |
