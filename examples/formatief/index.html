@@ -142,8 +142,8 @@
         qti-feedback-block { --fb: var(--qc-color-info); }
         qti-feedback-block.qti-feedback-correct { --fb: var(--qc-color-success); }
         qti-feedback-block.qti-feedback-hint { --fb: var(--qc-color-warning); }
-        /* The theme paints the bubble (no token for its colour yet); the text takes the colour of the verdict */
-        qti-feedback-block { color: color-mix(in oklab, var(--fb) 75%, var(--qc-color-base-content)); }
+        /* Feedback as a callout in the colour of its verdict: a tint, a bar on the start side, no shadow (the theme's feedback tokens) */
+        qti-feedback-block { --qc-color-feedback: color-mix(in oklab, var(--fb) 12%, transparent); --qc-color-feedback-accent: var(--fb); --qc-shadow-feedback: none; }
         math { font-size: 1.15em; math-style: normal; }
         /* The host's own inline feedback (a copy of the qti-feedback-inline, same place): it pops in next to the choice */
         .fb-pop {
@@ -186,7 +186,7 @@
                 <template type="if" if="{{ activeItem.done && item.index == activeItem.index + 1 }}">
                   <li>
                     <test-item-link item-id="{{ item.instance }}" title="Volgende vraag"
-                      class="[--button-border-radius:9999px] [--button-border-color:var(--qc-color-base-content)] w-9 text-sm font-black">{{ item.index }}</test-item-link>
+                      class="[--button-border-radius:9999px] [--button-border-color:var(--qc-color-base-content)] [--button-padding-inline:0] w-9 text-sm font-black">{{ item.index }}</test-item-link>
                   </li>
                 </template>
                 <template type="if" if="{{ !(activeItem.done && item.index == activeItem.index + 1) }}">

@@ -122,7 +122,7 @@
             <nav aria-label="Vragen" class="flex min-w-0 flex-1 justify-center gap-1 overflow-x-auto px-2">
               <template type="repeat" repeat="{{ activeTestpart.items }}">
                 <test-item-link item-id="{{ item.instance }}"
-                  class="shrink-0 [--button-border-radius:0.5rem] [--button-size:2.5rem] [--button-border-color:transparent] min-w-10 text-base tabular-nums {{ item.active ? '[--button-background-color:white] [--button-color:var(--qc-color-primary)] [--button-hover-background-color:white] font-bold' : '[--button-background-color:transparent] [--button-color:var(--qc-color-primary-content)] [--button-hover-background-color:rgb(255_255_255/0.14)]' }}">{{ item.index ?? 'i' }}</test-item-link>
+                  class="shrink-0 [--button-border-radius:0.5rem] [--button-size:2.5rem] [--button-border-color:transparent] [--button-padding-inline:0.5rem] [--button-min-inline-size:2.5rem] text-base tabular-nums {{ item.active ? '[--button-background-color:white] [--button-color:var(--qc-color-primary)] [--button-hover-background-color:white] font-bold' : '[--button-background-color:transparent] [--button-color:var(--qc-color-primary-content)] [--button-hover-background-color:rgb(255_255_255/0.14)]' }}">{{ item.index ?? 'i' }}</test-item-link>
               </template>
             </nav>
 

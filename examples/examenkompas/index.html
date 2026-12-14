@@ -53,13 +53,15 @@
     /* The toolbar controls: white, a slate border, 2.5rem square. The theme paints them; the page sets only their --button-* slots
        and the text (font-size and font-weight inherit into the button). */
     .tool, .tool-group > * {
-      --button-size: 2.5rem; --button-border-radius: 0.5rem; --button-border-color: #cbd5e1;
+      --button-size: 2.5rem; --button-border-radius: 0.5rem; --button-border-color: #cbd5e1; --button-border-width: 2px;
+      --button-padding-inline: 0.5rem; --button-min-inline-size: 2.5rem;
       --button-color: #64748b; --button-hover-background-color: #f8fafc;
-      min-width: 2.5rem; font-weight: 600;
+      font-weight: 600;
     }
     .tool-group { display: flex; align-items: center; border: 2px solid #cbd5e1; border-radius: 0.5rem; background: #fff; padding: 0 0.125rem; }
     .tool-group > * { --button-border-color: transparent; --button-size: 2.25rem; }
-    test-zoom-reset { font-size: 0.8125rem; min-width: 3rem; }
+    test-zoom-reset { --button-padding-inline: 0.25rem; --button-min-inline-size: 3rem; font-size: 0.8125rem; }
+    /* The Ω, large; the sheet is 20em wide, so it grows with it (25rem) */
     test-character-sheet { font-size: 1.25rem; }
 
     /* Punten: round buttons 0 … MAXSCORE; the chosen one is filled. A question the engine scores itself shows its score, greyed. */
@@ -78,10 +80,9 @@
     .circle.is-wrong { background: #fee2e2; border-color: #f87171; }
     .circle.is-active { border-color: #0284c7; }
 
-    /* The question list (the grid button): a row per question, the open one filled. Its content is one span that fills the link,
-       so it starts on the left (the link's button centres what it holds). */
-    .row { --button-border-color: transparent; --button-background-color: transparent; --button-size: 2.125rem; }
-    .row > .row-text { flex: 1; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
+    /* The question list (the grid button): a row per question, the open one filled; its content starts on the left */
+    .row { --button-border-color: transparent; --button-background-color: transparent; --button-size: 2.125rem;
+      --button-justify-content: flex-start; --button-padding-inline: 0.5rem; --button-gap: 0.5rem; }
     .row.is-active { --button-background-color: #0284c7; --button-color: #fff; }
     .row.is-active .muted { color: inherit; opacity: 0.8; }
   </style>
@@ -243,7 +244,7 @@
               <ol class="rows mx-auto grid max-w-6xl gap-x-6 gap-y-0.5">
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
                   <li>
-                    <test-item-link item-id="{{ item.instance }}" class="row block w-full text-sm {{ item.active ? 'is-active' : '' }}"><span class="row-text">
+                    <test-item-link item-id="{{ item.instance }}" class="row block w-full text-sm {{ item.active ? 'is-active' : '' }}">
                       <span class="muted w-5 text-right text-slate-400">{{ item.data.name ? item.index : '' }}</span>
                       <span class="circle-dot inline-block size-3.5 shrink-0 rounded-full border-2 {{ item.data.name ? '' : 'rounded-sm' }} {{ item.active ? 'border-white bg-white' : item.valid && !item.isDefaultResponse ? 'border-slate-300 bg-slate-300' : 'border-slate-200' }}"></span>
                       <span class="flex-1 truncate font-medium {{ item.data.name ? '' : 'italic text-slate-400' }}">{{ item.data.name || 'info' }}</span>
@@ -251,7 +252,7 @@
                         <span class="muted text-xs text-slate-400">{{ item.data.points }}pt</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-slate-800" style="background: {{ item.data.domainColor }}">{{ item.data.domain }}</span>
                       </template>
-                    </span></test-item-link>
+                    </test-item-link>
                   </li>
                 </template>
               </ol>
@@ -329,7 +330,7 @@
                   <template type="repeat" repeat="{{ activeTestpart.items.filter((i) => i.data.name) }}">
                     <tr class="border-b border-line/60">
                       <td class="py-2 pr-3 tabular-nums">{{ item.index }}</td>
-                      <td class="py-2 pr-3"><test-item-link item-id="{{ item.instance }}" class="row -ml-2 text-left" onclick="this.closest('dialog').close()"><span class="row-text">{{ item.data.name }}</span></test-item-link></td>
+                      <td class="py-2 pr-3"><test-item-link item-id="{{ item.instance }}" class="row -ml-2 text-left" onclick="this.closest('dialog').close()">{{ item.data.name }}</test-item-link></td>
                       <td class="py-2 pr-3"><span class="rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none" style="background: {{ item.data.domainColor }}">{{ item.data.domain }}</span></td>
                       <td class="py-2 pr-3">
                         <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ !(item.valid && !item.isDefaultResponse) ? 'bg-line text-slate-500' : item.maxScore > 0 && item.score >= item.maxScore ? 'bg-good/15 text-good' : item.score > 0 ? 'bg-warn/25 text-ink' : 'bg-bad/15 text-bad' }}">
