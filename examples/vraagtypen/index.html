@@ -159,8 +159,10 @@
             qti-feedback-block { --fb: var(--qc-color-info); }
             qti-feedback-block.qti-feedback-correct { --fb: var(--qc-color-success); }
             qti-feedback-block.qti-feedback-hint { --fb: var(--qc-color-warning); }
-            /* The theme paints the bubble (no token for its colour yet); the text takes the colour of the verdict */
-            qti-feedback-block { color: color-mix(in oklab, var(--fb) 75%, var(--qc-color-base-content)); }
+            /* Feedback as a callout in the colour of its verdict: a tint, a bar on the start side, no shadow (the theme's feedback tokens) */
+            qti-feedback-block { --qc-color-feedback: color-mix(in oklab, var(--fb) 12%, transparent); --qc-color-feedback-accent: var(--fb); --qc-shadow-feedback: none; }
+            /* Feedback per choice: a light pill, no shadow, a size smaller */
+            qti-feedback-inline { --qc-color-feedback: color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 2.5%); --qc-shadow-feedback: none; font-size: 0.875em; }
             math { font-size: 1.15em; math-style: normal; }
             /* Every question is a card of its own on the ivy page */
             qti-assessment-item-ref { display: block; margin-bottom: 1.25rem; padding: 1.75rem; background: var(--qc-color-base-100);

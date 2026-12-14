@@ -65,7 +65,7 @@
       --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: #fff; --button-background-color: #fff;
       --button-color: #3e144e; --button-hover-background-color: #f6f4fb; --button-active-background-color: #edecf6;
       --button-primary-background-color: #fff; --button-primary-color: #3e144e; --button-primary-hover-background-color: #f6f4fb; --button-primary-active-background-color: #edecf6;
-      font-weight: 600;
+      --button-padding-inline: 0.75rem; font-weight: 600;
     }
     button.floating { box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem; }
     /* Starten, Toets inleveren: the aubergine button */
@@ -73,7 +73,7 @@
       --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
       --button-color: #fff; --button-hover-background-color: #4a1860; --button-active-background-color: #3e144e;
       --button-primary-background-color: var(--qc-color-primary); --button-primary-color: #fff; --button-primary-hover-background-color: #4a1860; --button-primary-active-background-color: #3e144e;
-      font-weight: 600;
+      --button-padding-inline: 0.75rem; font-weight: 600;
     }
     button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; }
 
@@ -83,9 +83,8 @@
     #instructie .qti-align-center { text-align: center; }
 
     /* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
-    .nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb; font-family: "Roboto Slab", Georgia, serif; }
-    /* The row's text is one span that fills the link, so it starts on the left (the control centres what it holds) */
-    .nav-row > .row-text { flex: 1; display: flex; align-items: center; text-align: left; }
+    .nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb;
+      --button-justify-content: flex-start; --button-padding-inline: 1rem; --button-gap: 0; font-family: "Roboto Slab", Georgia, serif; }
     /* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
        page keeps which questions were shown (item.data.seen). The stamp sets disabled on the link, which greys it and keeps a
        click from opening the question. After hand-in every question opens. */
@@ -257,7 +256,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></test-item-link>
+                    <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -324,7 +323,7 @@
                   <p class="mb-6 text-lg">Je hebt <strong>{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</strong> van de {{ activeTestpart.items.length }} vragen goed. Klik op een vraag om je antwoord terug te zien; bij een fout antwoord staat het goede antwoord ernaast.</p>
                   <ol class="grid gap-1 sm:grid-cols-2">
                     <template type="repeat" repeat="{{ activeTestpart.items }}">
-                      <li><test-item-link item-id="{{ item.instance }}" class="nav-row w-full"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag<span class="ml-auto text-sm text-ink/60">{{ item.score }} / {{ item.maxScore }}</span></span></test-item-link></li>
+                      <li><test-item-link item-id="{{ item.instance }}" class="nav-row w-full"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag<span class="ml-auto text-sm text-ink/60">{{ item.score }} / {{ item.maxScore }}</span></test-item-link></li>
                     </template>
                   </ol>
                 </template>
@@ -356,7 +355,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></test-item-link>
+                  <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                 </template>
               </template>
             </test-stamp>

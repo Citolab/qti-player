@@ -5,4 +5,4 @@ packages:
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@citolab/qti-components@9.2.0 || 9.3.0 || 9.5.0 || 10.0.0-next.2 || 10.0.0-next.3 || 10.0.0-next.11 || 10.0.0-next.15 || 10.0.0-next.17 || 10.0.0-next.75 || 10.0.0-next.77 || 10.0.0-next.80 || 10.0.0-next.81 || 10.0.0-next.84 || 10.0.0-next.85'
+  - '@citolab/qti-components@9.2.0 || 9.3.0 || 9.5.0 || 10.0.0-next.2 || 10.0.0-next.3 || 10.0.0-next.11 || 10.0.0-next.15 || 10.0.0-next.17 || 10.0.0-next.75 || 10.0.0-next.77 || 10.0.0-next.80 || 10.0.0-next.81 || 10.0.0-next.84 || 10.0.0-next.85 || 10.0.0-next.86'
