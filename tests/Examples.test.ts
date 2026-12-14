@@ -8,7 +8,7 @@ import { closeFrame, openPage, until, type QtiTest } from './frame'
 
 afterEach(closeFrame)
 
-const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs-formative', 'wikiwijs-summative', 'classroomready', 'minimal', 'tijd']
+const examples = ['formatief', 'facet', 'vraagtypen', 'adaptief-toets', 'adaptief-item', 'rekenen', 'examen', 'examenkompas', 'wikiwijs-formative', 'wikiwijs-summative', 'peilinglezen', 'classroomready', 'minimal', 'tijd']
 
 test('the shell shows an example per tab', async () => {
   const { doc } = await openPage('index.html#/rekenen', '#examples a')

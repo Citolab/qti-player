@@ -60,11 +60,39 @@
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link (the examen navigates by section)
     //  - scoring: the part is simultaneous: QTI scores every answer when the part is submitted (<test-submit> in the dialog)
-    //  - reading texts: the player places each qti-assessment-stimulus-ref text in its question, in the item's own layout (text | question).
-    //    A column of its own for the texts needs qc-item-stimulus-place, which qti-components 10.0 does not have yet (10.x)
+    //  - reading texts: a column of their own, next to the questions (qc-item-stimulus-place), a tab per text; the text of the question
+    //    the candidate works in comes to the front
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that section
     const test = document.querySelector("qti-test"), KEY = "examen";
+
+    // The texts: cancel our placement and put each text (each href) once in the column, behind a tab of its own. updateStimulusRef loads
+    // it the way the item would have (paths resolved, xml:lang kept). An opgave can have two texts; textOf remembers which item reads which.
+    const tabs = document.querySelector("#text-tabs"), texts = document.querySelector("#texts");
+    let placed = new Map(), textOf = new Map();
+    const show = (href) => {
+      for (const [h, { tab, panel }] of placed) { tab.setAttribute("aria-selected", String(h === href)); panel.hidden = h !== href; }
+    };
+    test.addEventListener("qc-test-navigation-started", () => { tabs.replaceChildren(); texts.replaceChildren(); placed = new Map(); textOf = new Map(); });
+    test.addEventListener("qc-item-stimulus-place", (e) => {
+      e.preventDefault();
+      const { href, element, item } = e.detail;
+      textOf.set(item, href);
+      if (placed.has(href)) return;
+      const tab = Object.assign(document.createElement("button"), { type: "button", textContent: `Tekst ${placed.size + 1}`, onclick: () => show(href) });
+      tab.setAttribute("role", "tab");
+      const panel = document.createElement("div");
+      panel.setAttribute("role", "tabpanel");
+      tabs.append(tab); texts.append(panel);
+      placed.set(href, { tab, panel });
+      show(placed.keys().next().value);
+      element.updateStimulusRef(panel);
+    });
+    // Working in a question brings its text to the front
+    test.addEventListener("focusin", (e) => {
+      const item = e.composedPath().find((el) => el.localName === "qti-assessment-item");
+      if (item && textOf.has(item.identifier)) show(textOf.get(item.identifier));
+    });
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
     // The first navigation opens the restored position; a link in the address bar wins over that. start-at names an item-ref, and this page's
@@ -82,7 +110,7 @@
 
 <!--
   EXAMEN: een centraal examen op school (nonlinear + simultaneous, 3 opgaven).
-  Template: de tekst (qti-assessment-stimulus-ref) staat in de vraag, zoals het item hem indeelt. Links de opgaven met het aantal vragen en bladwijzers; elke vraag heeft een bladwijzer (test-bookmark).
+  Template: de teksten (qti-assessment-stimulus-ref) staan in een kolom naast de vragen, een tab per tekst (qc-item-stimulus-place). Links de opgaven met het aantal vragen en bladwijzers; elke vraag heeft een bladwijzer (test-bookmark).
   navigate="section": een hele opgave tegelijk. De score is er pas na Inleveren (submit).
 -->
 <body>
@@ -167,9 +195,20 @@
 
         <div class="flex min-w-0 flex-1 flex-col items-start gap-8 lg:flex-row">
 
+        <!-- The texts of this opgave, placed by the page (qc-item-stimulus-place); hidden when the opgave has none -->
+        <aside class="w-full border border-line has-[#texts:empty]:hidden lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:w-[30rem] lg:shrink-0 lg:overflow-y-auto" aria-label="Teksten" lang="en">
+          <div id="text-tabs" role="tablist" aria-label="Teksten" class="sticky top-0 z-10 flex gap-1 border-b border-line bg-surface px-3 pt-2 font-[IBM_Plex_Sans] text-sm
+            [&>button]:cursor-pointer [&>button]:border-b-2 [&>button]:border-transparent [&>button]:px-3 [&>button]:py-1.5 [&>button[aria-selected=true]]:border-ink [&>button[aria-selected=true]]:font-semibold"></div>
+          <div id="texts" class="px-5 py-4 [&_img]:h-auto [&_img]:max-w-full"></div>
+        </aside>
+
         <test-container class="block min-w-0 flex-1">
           <template>
             <style>
+              /* The items keep a column for their text (data-stimulus-idref); the page puts the texts in a column of its own, so an empty one
+                 gives its width to the question */
+              .qti-layout-row:has(> .qti-layout-col6 > .qti-shared-stimulus:empty) > .qti-layout-col6:has(> .qti-shared-stimulus:empty) { display: none; }
+              .qti-layout-row:has(> .qti-layout-col6 > .qti-shared-stimulus:empty) > .qti-layout-col6 { width: 100%; max-width: 100%; flex-basis: 100%; }
               qti-item-body h2 { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; font-weight: 600; }
               /* Images fill their column; the pictures of the answers keep the size the item gives them */
               qti-item-body img:not(qti-simple-choice img, qti-simple-associable-choice img, qti-gap-img) { width: 100%; height: auto; }
@@ -199,6 +238,8 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">navigateTo, in qc-test-navigated</code><span class="block text-xs opacity-70">een link #/&lt;opgave&gt;: start-at neemt geen sectie, dus de pagina navigeert na de eerste navigatie</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-stimulus-place, updateStimulusRef(paneel)</code><span class="block text-xs opacity-70">zet elke tekst één keer in de kolom naast de vragen, achter een tab; de tekst van de vraag waarin de kandidaat werkt komt naar voren (focusin)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigation-started</code><span class="block text-xs opacity-70">maakt de kolom leeg bij een andere opgave</span></li>
             <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">een bladwijzer (test-bookmark) bij elke vraag</span></li>
           </ul>
           </section>

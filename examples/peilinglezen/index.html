@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="nl" data-qti-theme="peilinglezen">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peiling leesvaardigheid</title>
+
+  <!-- Tailwind with its preflight, as everyone uses it -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- The page's tokens as Tailwind colors: bg-surface, text-ink, bg-brand, border-line, rounded-box, ... -->
+  <style type="text/tailwindcss">
+    @theme inline {
+      --color-surface: var(--qc-color-base-100);
+      --color-page: color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 2.5%);
+      --color-line: color-mix(in oklab, var(--qc-color-base-100), var(--qc-color-base-content) 6%);
+      --color-ink: var(--qc-color-base-content);
+      --color-brand: var(--qc-color-primary);
+      --color-on-brand: var(--qc-color-primary-content);
+      --color-good: var(--qc-color-success);
+      --color-bad: var(--qc-color-error);
+      --radius-box: var(--qc-radius-box, 1rem);
+      --radius-field: var(--qc-radius-field, 0.5rem);
+    }
+  </style>
+
+  <!-- Theme of this example: only the tier-1 tokens of the qti-components theme (qti-theme CONTRACT.md §8), all colours the page uses set explicitly.
+       item.css derives the rest for the items; the Tailwind classes read these same --qc-* tokens, never the --qti-* ones. -->
+  <style>
+    /* Peiling leesvaardigheid: white paper on a dark slate desk, a sky-blue accent, the system font */
+    html[data-qti-theme="peilinglezen"] {
+      color-scheme: light;
+      --qc-color-primary: oklch(58.8% 0.158 241.97); /* sky-600 */
+      --qc-color-primary-content: oklch(100% 0 none);
+      --qc-color-success: oklch(59.6% 0.145 163.23); /* emerald-600 */
+      --qc-color-warning: oklch(76.9% 0.188 70.08);
+      --qc-color-error: oklch(58.6% 0.253 17.59); /* rose-600 */
+      --qc-color-info: oklch(58.8% 0.158 241.97);
+      --qc-color-base-100: oklch(100% 0 none);
+      --qc-color-base-content: oklch(0% 0 none);
+      --qc-radius-field: 0.5rem;
+      --qc-radius-selector: 0.25rem;
+      --qc-radius-box: 1rem;
+    }
+    body { margin: 0; background: oklch(27.9% 0.041 260.03); /* slate-800 */ color: var(--qc-color-base-content); font-family: ui-sans-serif, system-ui, sans-serif; }
+
+    /* The text column is the page's own light DOM: the host placed the qti-assessment-stimulus there (qc-item-stimulus-place).
+       The peiling texts are an <ol> of alineas, each a few <p> lines that read as one paragraph. */
+    #tekst qti-stimulus-body > div { padding: 3rem 5rem 3rem 3rem; }
+    #tekst ol { list-style: none; margin: 0; padding: 0; }
+    #tekst ol > li { margin: 0 0 1.25rem; }
+    #tekst ol > li > p { display: inline; margin: 0; }
+    #tekst ol > li > p + p::before { content: " "; }
+    #tekst ol > li > p:has(img) { display: block; margin: 1rem 0; }
+    #tekst img { max-width: 100%; height: auto; }
+    #tekst > div:first-child > p:first-child, #tekst strong { font-size: 1.125rem; }
+    #tekst:empty { display: none; }
+
+    /* Overzicht: Inleveren straight away when everything is answered; otherwise Toch inleveren first asks Weet je het zeker? */
+    #results:has(.all-done) .when-open, #results:not(:has(.all-done)) .when-done { display: none; }
+    #results:not(:has(#confirm:checked)) .when-sure, #results:has(#confirm:checked) .when-unsure { display: none; }
+    #results:has(.handed-in) .before-hand-in { display: none; }
+
+    /* The tabs and the Overzicht's tiles are test-section-links around a button of the page (the link itself takes no focus): the link
+       paints nothing of its own, through its --button-* slots, so the page's button is the look */
+    test-section-link {
+      --button-size: 0; --button-border-color: transparent; --button-background-color: transparent;
+      --button-hover-background-color: transparent; --button-active-background-color: transparent;
+    }
+
+    /* The bottom bar's test controls and the Overzicht's Inleveren: the page's own buttons, through the --button-* slots */
+    test-submit {
+      --button-size: 2.5rem; --button-border-radius: 0.5rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
+      --button-color: #fff; --button-hover-background-color: oklch(68.5% 0.169 237.32); --button-active-background-color: oklch(50% 0.134 242.75);
+      --button-primary-background-color: var(--qc-color-primary); --button-primary-color: #fff;
+      --button-primary-hover-background-color: oklch(68.5% 0.169 237.32); --button-primary-active-background-color: oklch(50% 0.134 242.75);
+      font-weight: 600;
+    }
+    test-submit.sure {
+      --button-border-color: var(--qc-color-error); --button-background-color: var(--qc-color-error); --button-hover-background-color: oklch(64.5% 0.246 16.44);
+      --button-primary-background-color: var(--qc-color-error); --button-primary-hover-background-color: oklch(64.5% 0.246 16.44);
+    }
+  </style>
+
+  <script type="module">
+    import "@citolab/qti-components"; // registers the components
+    import "@citolab/qti-components/extended"; // the test plugins: test-stamp, section links, bookmark, ...
+    import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
+
+    // This page is the host. The components do the QTI; the host decides:
+    //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
+    //  - the reading text: every item of a section refers to the same text (qti-assessment-stimulus-ref); the page puts it once in a column
+    //    of its own, left of the questions (qc-item-stimulus-place), and empties that column when the candidate goes to another text
+    //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
+    //  - the navigation: one text with its questions at a time (navigate="section"); qc-test-navigated keeps the address bar in step
+    const test = document.querySelector("qti-test"), column = document.querySelector("#tekst"), KEY = "peilinglezen";
+
+    // The text column: cancel our placement and put each text (each href) in the column once per navigation. updateStimulusRef loads the
+    // text the way the item would have (paths resolved against the item, xml:lang kept) and places the whole qti-assessment-stimulus
+    let placed = new Set();
+    test.addEventListener("qc-test-navigation-started", () => { column.replaceChildren(); placed = new Set(); });
+    test.addEventListener("qc-item-stimulus-place", (e) => {
+      e.preventDefault();
+      const { href, element } = e.detail;
+      if (placed.has(href)) return;
+      placed.add(href);
+      element.updateStimulusRef(column);
+    });
+
+    // Restore and deep link: the state (answers, bookmarks and position) is kept in sessionStorage, #/<id> opens that text (a section)
+    if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
+    test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
+    // start-at names an item-ref, and this page's links are sections (navigate="section"), so a link is followed with navigateTo
+    let first = true;
+    test.addEventListener("qc-test-navigated", (e) => {
+      const wanted = first && location.hash.slice(2);
+      first = false;
+      if (wanted && wanted !== e.detail.id) return test.navigateTo("section", wanted);
+      history.replaceState(null, "", `#/${e.detail.id}`);
+      // a new text starts at its top, and so do its questions
+      document.querySelectorAll(".scroll-column").forEach((c) => c.scrollTo(0, 0));
+    });
+  </script>
+
+</head>
+
+<!--
+  PEILING LEESVAARDIGHEID: een peilingsboekje (nonlinear + simultaneous). Per tekst een sectie; alle vragen van die tekst
+  verwijzen naar dezelfde tekst (qti-assessment-stimulus-ref).
+  Template: links de tekst (door de pagina geplaatst), rechts alle vragen van die tekst, onderaan de balk met Tekst 1, 2, 3 en Afronden.
+  Het pakket is verzonnen, in de vorm van de echte boekjes.
+-->
+<body class="h-dvh overflow-hidden">
+  <!-- Only in a browser that lacks what the test needs: a banner above the test (red: the test does not run reliably, orange: not everything works) -->
+  <test-feature-support-check>
+    <span slot="unsupported">Deze browser kan deze toets niet goed afnemen. Gebruik een nieuwere browser, of werk deze bij.</span>
+    <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
+  </test-feature-support-check>
+  <qti-test navigate="section" src="../../peilinglezen/AssessmentTest.xml" class="block h-full">
+    <!-- Rendered inside every item-ref, around the question: the page's own white card, with the flag (test-bookmark) top right,
+         "later bekijken". The card is the page's markup, so it carries the paint; the item-ref itself is only laid out. -->
+    <template item-ref>
+      <style>
+        .card { position: relative; padding: 1rem 4rem 1rem 2rem; background: var(--qc-color-base-100); border-left: 8px solid transparent; }
+        /* The question the candidate works on: the yellow edge of the peiling player */
+        .card:focus-within { border-left-color: oklch(85.2% 0.199 91.94); }
+        .flag { position: absolute; top: 0.5rem; right: 0.5rem; font: 600 0.75rem/1rem ui-sans-serif, system-ui, sans-serif; }
+        .flag test-bookmark {
+          --button-size: 2rem; --button-border-color: transparent; --button-background-color: transparent;
+          --button-color: var(--qc-color-primary); --button-hover-background-color: color-mix(in oklab, var(--qc-color-primary) 10%, transparent);
+        }
+      </style>
+      <div class="card">
+        <div class="flag"><test-bookmark>later bekijken</test-bookmark></div>
+        {{ xmlDoc }}
+      </div>
+    </template>
+
+    <test-navigation class="flex h-full flex-col">
+      <!-- The text on the left, the questions of that text on the right; each column scrolls by itself -->
+      <main class="flex min-h-0 flex-1 justify-center gap-2 pt-2">
+        <aside id="tekst" class="scroll-column min-h-0 w-1/2 max-w-[800px] overflow-y-auto bg-surface text-ink" aria-label="Tekst" lang="nl"></aside>
+        <div class="scroll-column min-h-0 max-w-[800px] flex-1 overflow-y-auto pr-2">
+          <test-container class="block">
+            <template>
+              <style>
+                /* Every question on its own card (<template item-ref>); the dark desk shows between them */
+                qti-assessment-section { display: flex; flex-direction: column; gap: 0.125rem; }
+                qti-assessment-item-ref { display: block; }
+                .question { font-weight: 600; }
+              </style>
+            </template>
+          </test-container>
+        </div>
+      </main>
+
+      <!-- The bottom bar: a tab per text (the sections), a flag when one of its questions is marked "later bekijken", and Afronden -->
+      <nav class="flex justify-between border-t-2 border-slate-500 text-lg" aria-label="Teksten">
+        <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
+        <button class="flex w-52 cursor-pointer items-center gap-1.5 whitespace-nowrap px-4 text-sm font-semibold text-slate-300 hover:text-slate-50" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
+        <test-stamp class="block">
+          <template>
+            <ol class="flex gap-6">
+              <template type="repeat" repeat="{{ activeTestpart.sections }}">
+                <li class="relative">
+                  <template type="if" if="{{ item.items.some((i) => (test.plugins.bookmarks || []).includes(i.instance)) }}">
+                    <i class="bi bi-bookmark-fill absolute -right-1.5 top-0 text-sm text-sky-500" role="img" aria-label="met vraag om later te bekijken"></i>
+                  </template>
+                  <test-section-link section-id="{{ item.identifier }}" class="block">
+                    <button type="button" aria-current="{{ item.active ? 'step' : 'false' }}"
+                      class="block cursor-pointer border-b-4 border-transparent py-3 text-slate-300 hover:text-slate-50 aria-[current=step]:border-white aria-[current=step]:text-slate-50">Tekst {{ activeTestpart.sections.indexOf(item) + 1 }}</button>
+                  </test-section-link>
+                </li>
+              </template>
+            </ol>
+          </template>
+        </test-stamp>
+        <button class="w-52 cursor-pointer border-l-2 border-slate-500 px-6 text-slate-50 hover:bg-slate-700" onclick="document.querySelector('#results').showModal()">Afronden</button>
+      </nav>
+
+      <!-- Overzicht: per text whether every question is answered, from the state of the test (the stamp context), no code -->
+      <dialog id="results" class="m-auto w-[min(42rem,calc(100vw-2rem))] rounded-box border border-slate-200 bg-surface p-6 text-ink shadow-2xl backdrop:bg-slate-900/20 backdrop:backdrop-blur-sm">
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <h2 class="text-xl font-semibold">Overzicht</h2>
+          <form method="dialog"><button class="h-8 w-8 cursor-pointer rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200" aria-label="Sluiten">✕</button></form>
+        </div>
+        <test-stamp class="block">
+          <template>
+            <!-- markers the page's CSS reads: all-done (everything answered), handed-in (the part was submitted) -->
+            <template type="if" if="{{ activeTestpart.items.every((i) => i.valid && !i.isDefaultResponse) }}"><span class="all-done"></span></template>
+            <template type="if" if="{{ activeTestpart.submitted }}"><span class="handed-in"></span></template>
+            <ul class="mb-6 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
+              <template type="repeat" repeat="{{ activeTestpart.sections }}">
+                <li>
+                  <test-section-link section-id="{{ item.identifier }}" class="block">
+                    <button type="button" onclick="this.closest('dialog').close()"
+                      class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-4 text-left {{ item.items.every((i) => i.valid && !i.isDefaultResponse) ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100' : 'border-slate-200 bg-slate-50 hover:bg-slate-100' }}">
+                      <span class="whitespace-nowrap text-sm font-semibold">Tekst {{ activeTestpart.sections.indexOf(item) + 1 }}</span>
+                      <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs {{ item.items.every((i) => i.valid && !i.isDefaultResponse) ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700' }}">
+                        {{ item.items.every((i) => i.valid && !i.isDefaultResponse) ? 'Klaar' : 'Nog ' + item.items.filter((i) => !(i.valid && !i.isDefaultResponse)).length }}
+                      </span>
+                    </button>
+                  </test-section-link>
+                </li>
+              </template>
+            </ul>
+            <p class="rounded-lg border px-3 py-2 text-sm {{ activeTestpart.submitted ? 'border-sky-300 bg-sky-50 text-sky-800' : activeTestpart.items.every((i) => i.valid && !i.isDefaultResponse) ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-rose-300 bg-rose-50 text-rose-700' }}">
+              {{ activeTestpart.submitted ? 'Ingeleverd. Bedankt!' : activeTestpart.items.every((i) => i.valid && !i.isDefaultResponse) ? 'Alles klaar' : 'Let op: nog ' + activeTestpart.items.filter((i) => !(i.valid && !i.isDefaultResponse)).length + ' ' + (activeTestpart.items.filter((i) => !(i.valid && !i.isDefaultResponse)).length == 1 ? 'vraag' : 'vragen') + ' niet beantwoord.' }}
+            </p>
+          </template>
+        </test-stamp>
+        <!-- The buttons stay out of the stamp, so a re-render never resets Toch inleveren: the page's CSS shows the right one (:has) -->
+        <div class="before-hand-in mt-4 flex items-center justify-end gap-3">
+          <p class="when-open when-sure mr-auto text-sm font-semibold text-rose-700">Weet je het zeker?</p>
+          <form method="dialog"><button class="cursor-pointer rounded-lg bg-slate-700 px-5 py-2 font-semibold text-white hover:bg-slate-600" onclick="document.querySelector('#confirm').checked = false">Annuleren</button></form>
+          <test-submit class="when-done">Inleveren</test-submit>
+          <label class="when-open when-unsure cursor-pointer rounded-lg bg-rose-500 px-5 py-2 font-semibold text-white hover:bg-rose-400"><input id="confirm" type="checkbox" class="sr-only" />Toch inleveren</label>
+          <test-submit class="when-open when-sure sure">Ja, inleveren</test-submit>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <button class="cursor-pointer rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100" onclick="sessionStorage.removeItem('peilinglezen'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-1"></i>Opnieuw</button>
+        </div>
+      </dialog>
+
+      <dialog id="about" class="m-auto w-[min(38rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
+        <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+          <div>
+            <h2 class="text-xl font-bold">Wat laat dit voorbeeld zien?</h2>
+            <p class="text-sm text-ink/60">De speler van de Peiling leesvaardigheid: per tekst een sectie, de tekst in een kolom links naast al zijn vragen, onderaan een tab per tekst. Vragen die je later wilt bekijken krijgen een vlag. De teksten en vragen zijn verzonnen, in de vorm van de echte boekjes (QTI 3: een nonlinear, simultaneous deel; elke vraag verwijst met <code>qti-assessment-stimulus-ref</code> naar de tekst in <code>Stimulus/</code>, de tekst naar zijn plaatje in <code>Image/</code>).</p>
+          </div>
+          <section>
+          <h3 class="font-semibold">Hooks</h3>
+          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-stimulus-place</code><span class="block text-xs opacity-70">annuleert onze plaatsing van de tekst en zet hem zelf in de kolom links, één keer per tekst (href)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">updateStimulusRef(kolom)</code><span class="block text-xs opacity-70">laadt de tekst zoals het item dat zou doen (paden opgelost, xml:lang behouden) en plaatst hem in de kolom</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigation-started</code><span class="block text-xs opacity-70">maakt de kolom leeg als de leerling naar een andere tekst gaat</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand (antwoorden, vlaggen, positie) in sessionStorage en zet hem terug bij het laden</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">navigateTo, in qc-test-navigated</code><span class="block text-xs opacity-70">een link #/&lt;tekst&gt;: start-at neemt geen sectie, dus de pagina navigeert na de eerste navigatie; daarna houdt hij de adresbalk bij</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">de vlag "later bekijken" (test-bookmark) bij elke vraag</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">test-section-link, test-submit</code><span class="block text-xs opacity-70">de tabs per tekst, de tegels in het Overzicht, Inleveren</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">In de stamp-templates</h3>
+          <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.sections.indexOf(item) + 1</code><span class="block text-xs opacity-70">het nummer van de tekst: Tekst 1, 2, 3</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">item.items.some(… test.plugins.bookmarks …)</code><span class="block text-xs opacity-70">de vlag op de tab als een vraag van die tekst een vlag heeft</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">valid &amp;&amp; !isDefaultResponse, every, filter(…).length</code><span class="block text-xs opacity-70">Klaar of Nog N per tekst, en hoeveel vragen nog open staan</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">lege markers (all-done, handed-in) en :has()</code><span class="block text-xs opacity-70">de CSS van de pagina kiest de knoppen: Inleveren, of eerst Toch inleveren en Weet je het zeker?</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">Niet overgenomen</h3>
+          <p class="text-sm opacity-60">Wat de peilingspeler ook doet, en hier (nog) niet kan binnen de host API:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><strong class="text-xs">Markeren en wissen in de tekst</strong><span class="block text-xs opacity-70">een markeerstift over de tekst, bewaard in de toestand: vraagt een plugin van qti-components</span></li>
+            <li class="py-2"><strong class="text-xs">Vragen 1 voor 1 (focusmodus)</strong><span class="block text-xs opacity-70">de vragen inklappen en de tekst in het midden zetten</span></li>
+            <li class="py-2"><strong class="text-xs">Opzoekvragen</strong><span class="block text-xs opacity-70">nagebootste websites; die zijn eigen web components van de peilingspeler, geen QTI</span></li>
+            <li class="py-2"><strong class="text-xs">Het nummer bij elke vraag</strong><span class="block text-xs opacity-70">de template item-ref kent het nummer van de vraag niet</span></li>
+          </ul>
+          </section>
+          <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/peilinglezen/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
+        </div>
+      </dialog>
+    </test-navigation>
+  </qti-test>
+
+</body>
+
+</html>
