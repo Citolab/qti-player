@@ -86,8 +86,7 @@
     /* The row's text is one span that fills the link, so it starts on the left (the control centres what it holds) */
     .nav-row > .row-text { flex: 1; display: flex; align-items: center; text-align: left; }
     /* A question in the list opens only once every question before it is checked (Wikiwijs's own rule, not QTI's: the part is nonlinear).
-       test-item-link has no disabled of its own, so the stamp sets the HTML attribute inert on the link and the CSS greys it. */
-    .nav-row[inert] { opacity: 0.45; }
+       The stamp sets disabled on the link, which greys it and keeps a click from opening the question. */
     html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; }
 
     /* After Nakijken: the alert under the question. The stamp leaves it out while the answer is changed again, until the next Nakijken. */
@@ -269,7 +268,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?inert="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (!item.data.human || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</span></test-item-link>
+                    <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (!item.data.human || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</span></test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -374,7 +373,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?inert="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (!item.data.human || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</span></test-item-link>
+                  <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="row-text"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.numAttempts > 0 && !item.data.dirty && (!item.data.human || item.data.graded) ? (item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]') : 'bi-circle text-[#9b77a9]' }}"></i>Vraag</span></test-item-link>
                 </template>
               </template>
             </test-stamp>
@@ -422,7 +421,7 @@
           <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
           <ul class="divide-y divide-line text-sm">
             <li class="py-2"><code class="text-xs font-semibold">markers needs-check, hide-check, is-last</code><span class="block text-xs opacity-70">lege spans die de CSS met :has() leest: Volgende wacht, Nakijken gaat weg, Resultaat in plaats van Volgende</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">?inert="{{ … }}"</code><span class="block text-xs opacity-70">zet inert op een test-item-link: een vraag opent pas als alle vragen ervoor zijn nagekeken (slice(…).some(…))</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">?disabled="{{ … }}"</code><span class="block text-xs opacity-70">zet disabled op een test-item-link: een vraag opent pas als alle vragen ervoor zijn nagekeken (slice(…).some(…))</span></li>
             <li class="py-2"><code class="text-xs font-semibold">item.data.dirty, graded, human</code><span class="block text-xs opacity-70">de gegevens van de pagina in de voorwaarden van de melding en de lijst</span></li>
             <li class="py-2"><code class="text-xs font-semibold">activeTestpart.items[0].instance</code><span class="block text-xs opacity-70">Starten en Vorige: een link naar de eerste en de laatste vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
