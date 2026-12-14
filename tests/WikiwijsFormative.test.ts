@@ -15,7 +15,7 @@ afterEach(closeFrame)
 type Item = HTMLElement & { disabled?: boolean }
 
 async function openWikiwijs() {
-  const { doc } = await openPage('examples/wikiwijs/index.html')
+  const { doc } = await openPage('examples/wikiwijs-formative/index.html')
   const win = doc.defaultView!
   const qtiTest = doc.querySelector('qti-test') as QtiTest
   const current = () => qtiTest.state?.session?.navItemRefId

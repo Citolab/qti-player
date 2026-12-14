@@ -123,7 +123,7 @@
     //    the page keeps that it was graded (item.data.graded), until the answer changes
     //  - Resultaat ends the practice: every question is locked and shows its marks and, next to a wrong answer, the answer key
 
-    const test = document.querySelector("qti-test"), KEY = "wikiwijs";
+    const test = document.querySelector("qti-test"), KEY = "wikiwijs-formative";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
     const inReview = () => "review" in html.dataset;
 
@@ -326,7 +326,7 @@
                   </ol>
                 </template>
               </test-stamp>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs'); sessionStorage.removeItem('wikiwijs:page'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-formative'); sessionStorage.removeItem('wikiwijs-formative:page'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
