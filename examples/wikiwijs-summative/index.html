@@ -49,6 +49,13 @@
       --qc-radius-selector: 0.3rem;
       --qc-radius-box: 0.5rem;
       --qc-font-family: "Nunito", system-ui, sans-serif;
+      /* Chips (what you drag): filled aubergine, white text, no edge, a hard lift in the brand colour, as on Wikiwijs (the same tier-1 chip tokens as qti-components' Kennisnet preset) */
+      --qc-color-chip: var(--qc-color-primary);
+      --qc-color-chip-content: var(--qc-color-primary-content);
+      --qc-color-chip-border: transparent;
+      --qc-color-drag-icon: currentColor;
+      --qc-shadow-chip: 0 3px color-mix(in oklab, var(--qc-color-primary) 50%, transparent);
+      --qc-depth: 1;
     }
     body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
 

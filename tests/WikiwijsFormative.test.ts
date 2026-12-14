@@ -151,6 +151,9 @@ test('wikiwijs: the candidate grades the open question, and the marks follow the
   expect(w.alert()).toBe('')
   expect(w.nextLocked()).toBe(true)
   expect(w.canCheck()).toBe(false)
+  // Checked: the scorer view shows the answer model (the item's rubric block view="scorer")
+  const model = await until(() => w.item()?.querySelector('qti-rubric-block[view~="scorer"]'), 'no answer model')
+  await vi.waitFor(() => expect(w.style(model).display, 'the answer model shows after Nakijken').not.toBe('none'))
 
   await w.click(await grade('Deels juist'))
   await vi.waitFor(() => expect(w.alert()).toContain('nog niet helemaal'))

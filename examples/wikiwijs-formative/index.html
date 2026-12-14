@@ -49,6 +49,13 @@
       --qc-radius-selector: 0.3rem;
       --qc-radius-box: 0.5rem;
       --qc-font-family: "Nunito", system-ui, sans-serif;
+      /* Chips (what you drag): filled aubergine, white text, no edge, a hard lift in the brand colour, as on Wikiwijs (the same tier-1 chip tokens as qti-components' Kennisnet preset) */
+      --qc-color-chip: var(--qc-color-primary);
+      --qc-color-chip-content: var(--qc-color-primary-content);
+      --qc-color-chip-border: transparent;
+      --qc-color-drag-icon: currentColor;
+      --qc-shadow-chip: 0 3px color-mix(in oklab, var(--qc-color-primary) 50%, transparent);
+      --qc-depth: 1;
     }
     body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
 
@@ -86,8 +93,8 @@
     .alert-danger { background: #fdf2f2; } .alert-danger i { color: #e60000; }
     .alert-info { background: #f2f8fc; } .alert-info i { color: #007ac3; }
     /* The open question: the candidate grades the answer after Nakijken; the chosen grade is pressed */
-    .grade { border: 1px solid var(--qc-color-primary); border-radius: 0.25rem; padding: 0.25rem 0.75rem; font-weight: 600; cursor: pointer; }
-    .grade:hover { background: #f6f4fb; } .grade[aria-pressed="true"] { background: var(--qc-color-primary); color: #fff; }
+    .grade { background: #edecf6; border-radius: 0.25rem; padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
+    .grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { background: var(--qc-color-primary); color: var(--qc-color-primary-content); }
     /* Nakijken is gone once the answer is right (or graded by the candidate); Volgende waits until the question is checked (and checked
        again after a change) and, for the open question, graded. In review (after Resultaat) nothing is checked any more. */
     body:has(.hide-check) test-end-attempt, html[data-review] test-end-attempt { display: none; }
@@ -196,8 +203,11 @@
     // The marks show on a checked question that has not changed since (the open question once graded), and on every question in review;
     // the answer key only in review.
     // Both hold for the items rendered later, so they are set when the stamp context changes, not per item.
-    let marks, key;
+    // The open question, once checked (and in review): the scorer view, which shows its answer model (the item's rubric block view="scorer")
+    let marks, key, view;
     const showMarks = (item) => {
+      const scorer = item?.externalScored == "human" && (inReview() || (item.numAttempts > 0 && !item.data?.dirty)) ? "scorer" : "candidate";
+      if (scorer !== view) test.view = view = scorer;
       const show = inReview() || (item?.numAttempts > 0 && !item.data?.dirty && (item.externalScored != "human" || !!item.data?.graded));
       if (show !== marks) test.showCandidateCorrection((marks = show));
       if (inReview() !== key) test.showCorrectResponse((key = inReview()));
@@ -276,6 +286,8 @@
                     qti-item-body { font-size: 1rem; line-height: 1.5; }
                     /* The item's picture keeps to its column */
                     qti-item-body img { max-width: 100%; height: auto; }
+                    /* The answer model of the open question (its scorer rubric block, shown in the scorer view): Wikiwijs's blue box */
+                    qti-rubric-block[view~="scorer"] { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1.5rem; margin-top: 1.5rem; box-shadow: none; }
                   </style>
                 </template>
               </test-container>
@@ -290,8 +302,9 @@
                   <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.data.dirty }}">
                     <template type="if" if="{{ activeItem.externalScored == 'human' || (activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore) }}"><span class="hide-check hidden"></span></template>
                     <template type="if" if="{{ activeItem.externalScored == 'human' }}">
-                      <div class="grading only-practice alert alert-info flex-wrap" role="group" aria-label="Kijk je antwoord zelf na">
-                        <i class="bi bi-pencil"></i><span class="mr-auto">Deze vraag kijk je zelf na. Hoe goed is je antwoord?</span>
+                      <div class="grading only-practice mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
+                        <p class="w-full">Open vragen kunnen we niet automatisch nakijken. Vergelijk jouw antwoord met het antwoordmodel hierboven.</p>
+                        <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
                         <button class="grade" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
                         <button class="grade" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
                         <button class="grade" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
@@ -382,7 +395,7 @@
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Vragenlijst met de stand<span class="block text-xs text-ink/50">test-stamp met test-item-link; een &lt;details&gt; onder 1536px</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">○ ✕ ✓</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Toestand bewaren en deeplink<span class="block text-xs text-ink/50">state en qc-test-navigated, ±10 regels</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">sessionStorage</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Goed en fout in de vraag<span class="block text-xs text-ink/50">showCandidateCorrection na het nakijken (corrections); weg zodra je het antwoord wijzigt</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">✓ ✕</span></li>
-        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">De open vraag kijk je zelf na<span class="block text-xs text-ink/50">external-scored="human" op SCORE, door de pagina gezet (postLoadTransformCallback); setOutcomes met Helemaal juist (1), Deels juist (0,5) of Helemaal onjuist (0)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">zelf</span></li>
+        <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">De open vraag kijk je zelf na<span class="block text-xs text-ink/50">external-scored="human" op SCORE, door de pagina gezet (postLoadTransformCallback); na het nakijken het antwoordmodel (view="scorer"); setOutcomes met Helemaal juist (1), Deels juist (0,5) of Helemaal onjuist (0)</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">zelf</span></li>
         <li class="flex items-start gap-3 py-2"><i class="bi bi-check-circle-fill mt-0.5 text-good"></i><span class="flex-1">Na Resultaat: terugkijken<span class="block text-xs text-ink/50">de vragen op slot (disabled), goed en fout erin, het goede antwoord naast een fout antwoord (showCorrectResponse, correctResponseMode "full")</span></span><span class="shrink-0 rounded bg-page px-2 py-0.5 text-xs">review</span></li>
         <li class="flex items-start gap-3 py-2 text-ink/50"><i class="bi bi-dash-circle mt-0.5 text-ink/30"></i><span class="flex-1">Nakijken door een server<span class="block text-xs text-ink/50">komt later via een hook in qti-components; de plek staat in het script</span></span></li>
           </ul>
