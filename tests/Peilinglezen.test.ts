@@ -46,6 +46,17 @@ test('peilinglezen: Tekst 2 replaces the text and the questions', async () => {
   expect(tab(2).getAttribute('aria-current')).toBe('step')
 })
 
+test('peilinglezen: every question shows its number, counted through the booklet (item.index)', async () => {
+  const { container, items, column, tab } = await open()
+  const numbers = () => [...(container()?.querySelectorAll('.nr') ?? [])].map(nr => nr.textContent?.replace(/\s+/g, ' ').trim())
+  await until(() => items().length === 3 && numbers().length === 3, 'the first text shows no question numbers')
+  expect(numbers()).toEqual(['Vraag 1', 'Vraag 2', 'Vraag 3'])
+
+  await pause()
+  tab(2).click()
+  await until(() => column.textContent?.includes('Een nieuw fietsenhok') && numbers().join() === 'Vraag 4,Vraag 5', `Tekst 2 does not go on with 4 and 5: ${numbers()}`)
+})
+
 test('peilinglezen: a link opens that text', async () => {
   const { items, column } = await open('#/SEC-TEKST-BRIEF')
   await until(() => column.textContent?.includes('Brief aan de burgemeester') && items().length === 3, 'the link did not open the third text')

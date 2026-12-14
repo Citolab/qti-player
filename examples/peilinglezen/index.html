@@ -138,21 +138,29 @@
     <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
   </test-feature-support-check>
   <qti-test navigate="section" src="../../peilinglezen/AssessmentTest.xml" class="block h-full">
-    <!-- Rendered inside every item-ref, around the question: the page's own white card, with the flag (test-bookmark) top right,
-         "later bekijken". The card is the page's markup, so it carries the paint; the item-ref itself is only laid out. -->
+    <!-- Rendered inside every item-ref, around the question: the page's own white card, with the question number (item.index)
+         and the flag (test-bookmark) top right, "later bekijken". The card is the page's markup, so it carries the paint;
+         the item-ref itself is only laid out. -->
     <template item-ref>
       <style>
         .card { position: relative; padding: 1rem 4rem 1rem 2rem; background: var(--qc-color-base-100); border-left: 8px solid transparent; }
         /* The question the candidate works on: the yellow edge of the peiling player */
         .card:focus-within { border-left-color: oklch(85.2% 0.199 91.94); }
-        .flag { position: absolute; top: 0.5rem; right: 0.5rem; font: 600 0.75rem/1rem ui-sans-serif, system-ui, sans-serif; }
+        /* Top right: the question number, as the peiling player shows it, and the flag next to it */
+        .corner { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; align-items: center; gap: 0.75rem; }
+        .nr { font: 600 1.25rem/1.5rem ui-monospace, monospace; color: var(--qc-color-primary); }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .flag { font: 600 0.75rem/1rem ui-sans-serif, system-ui, sans-serif; }
         .flag test-bookmark {
           --button-size: 2rem; --button-border-color: transparent; --button-background-color: transparent;
           --button-color: var(--qc-color-primary); --button-hover-background-color: color-mix(in oklab, var(--qc-color-primary) 10%, transparent);
         }
       </style>
       <div class="card">
-        <div class="flag"><test-bookmark>later bekijken</test-bookmark></div>
+        <div class="corner">
+          <div class="nr"><span class="sr-only">Vraag </span>{{ item.index }}</div>
+          <div class="flag"><test-bookmark>later bekijken</test-bookmark></div>
+        </div>
         {{ xmlDoc }}
       </div>
     </template>
@@ -258,7 +266,7 @@
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigation-started</code><span class="block text-xs opacity-70">maakt de kolom leeg als de leerling naar een andere tekst gaat</span></li>
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand (antwoorden, vlaggen, positie) in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">navigateTo, in qc-test-navigated</code><span class="block text-xs opacity-70">een link #/&lt;tekst&gt;: start-at neemt geen sectie, dus de pagina navigeert na de eerste navigatie; daarna houdt hij de adresbalk bij</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">de vlag "later bekijken" (test-bookmark) bij elke vraag</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">het nummer van de vraag (item.index) en de vlag "later bekijken" (test-bookmark) bij elke vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">test-section-link, test-submit</code><span class="block text-xs opacity-70">de tabs per tekst, de tegels in het Overzicht, Inleveren</span></li>
           </ul>
           </section>
@@ -279,7 +287,7 @@
             <li class="py-2"><strong class="text-xs">Markeren en wissen in de tekst</strong><span class="block text-xs opacity-70">een markeerstift over de tekst, bewaard in de toestand: vraagt een plugin van qti-components</span></li>
             <li class="py-2"><strong class="text-xs">Vragen 1 voor 1 (focusmodus)</strong><span class="block text-xs opacity-70">de vragen inklappen en de tekst in het midden zetten</span></li>
             <li class="py-2"><strong class="text-xs">Opzoekvragen</strong><span class="block text-xs opacity-70">nagebootste websites; die zijn eigen web components van de peilingspeler, geen QTI</span></li>
-            <li class="py-2"><strong class="text-xs">Het nummer bij elke vraag</strong><span class="block text-xs opacity-70">de template item-ref kent het nummer van de vraag niet</span></li>
+            <li class="py-2"><strong class="text-xs">Het nummer per tekst</strong><span class="block text-xs opacity-70">de peilingspeler begint bij elke tekst weer bij 1; item.index telt door over het hele boekje, en een nummer binnen de tekst kent de template niet: vraagt een veld van qti-components</span></li>
           </ul>
           </section>
           <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/peilinglezen/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
