@@ -28,3 +28,7 @@ yalc.lock
 */__screenshots__/*
 
 .claude/settings.local.json
+
+# Playwright (pnpm test:e2e)
+test-results
+playwright-report
