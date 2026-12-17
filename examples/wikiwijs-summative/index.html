@@ -88,25 +88,24 @@
     /* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
        page keeps which questions were shown (item.data.seen). The stamp sets disabled on the link, which greys it and keeps a
        click from opening the question. After hand-in every question opens. */
-    html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; }
+    html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; background: #edecf6; }
 
-    /* After hand-in: the alert under the question */
-    .alert { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 0.25rem; }
-    .alert-success { background: #f4f9f3; } .alert-success i { color: #2f8f46; }
-    .alert-warning { background: #fdf6e3; } .alert-warning i { color: #b7791f; }
-    .alert-danger { background: #fdf2f2; } .alert-danger i { color: #e60000; }
-    .alert-info { background: #f2f8fc; } .alert-info i { color: #007ac3; }
+    /* Between hand-in and the result: what is left to do */
+    .alert { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.25rem; background: #edecf6; }
+
     /* The open question: the candidate grades the answer after hand-in; the chosen grade is pressed */
-    .grade { border: 1px solid var(--qc-color-primary); border-radius: 0.25rem; padding: 0.25rem 0.75rem; font-weight: 600; cursor: pointer; }
-    .grade:hover { background: #f6f4fb; } .grade[aria-pressed="true"] { background: var(--qc-color-primary); color: #fff; }
+    .grade { background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
+    .grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { border-color: var(--qc-color-primary); } .grade[aria-pressed="true"]::before { content: "✓"; margin-right: 0.5rem; }
 
     /* Markers from the stamp (#state), read with :has():
        is-last: Volgende makes way for Toets inleveren (before hand-in) or the result (after);
-       grading: handed in, an open question not graded yet: only the open questions and nothing else can be opened */
-    body:has(.is-last) test-next { display: none; }
-    body:has(.grading) :is(.nav-row:not(.gradable), .nav-start, .nav-resultaat, .to-result, test-prev, test-next) { pointer-events: none; opacity: 0.45; }
+       grading: handed in, the candidate still grades the open questions: nothing else can be opened until Toets inleveren again. */
+    body:has(.is-last, .grading) test-next, body:has(.first-previous) test-prev { display: none; }
+    body:has(.grading) :is(.nav-row:not(.gradable), .nav-start, test-prev, .first-previous), .finish:disabled, .nav-resultaat:disabled { pointer-events: none; opacity: 0.45; }
 
     /* Start, a question, or the result: the page starts on Start */
+    html:not([data-started]) .only-started, html[data-started] .only-unstarted { display: none !important; }
+    html:not([data-started]) .nav-row { pointer-events: none; opacity: 0.45; }
     html:not([data-view="start"]) .only-start, html:not([data-view="item"]) .only-item, html:not([data-view="resultaat"]) .only-resultaat { display: none !important; }
   </style>
 
@@ -135,7 +134,7 @@
 
     // The summative settings, on the original package as it loads (the package itself is linear, without qti-item-session-control):
     // the part becomes nonlinear (the question list jumps anywhere) and simultaneous (handed in as a whole), one attempt per question.
-    test.postLoadTestTransformCallback = (t) => t.fn((xml) => {
+    test.addEventListener("qc-test-transform", ({ detail }) => detail.transformer.fn((xml) => {
       for (const part of xml.querySelectorAll("qti-test-part")) {
         part.setAttribute("navigation-mode", "nonlinear");
         part.setAttribute("submission-mode", "simultaneous");
@@ -144,19 +143,24 @@
         control.setAttribute("max-attempts", "1");
         part.prepend(control);
       }
-    });
+    }));
     // An item with a SCORE but no response processing (the open question) is scored by a person: here the candidate grades it after hand-in.
     // The page keeps which items those are and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
     const human = new Set();
-    test.postLoadTransformCallback = (t, itemRef) => t.fn((xml) => {
+    test.addEventListener("qc-item-transform", ({ detail: { transformer, itemRef } }) => transformer.fn((xml) => {
       if (xml.querySelector("qti-response-processing")) return;
       xml.querySelector('qti-outcome-declaration[identifier="SCORE"]')?.setAttribute("external-scored", "human");
       human.add(itemRef.getAttribute("identifier"));
       saveGraded();
-    });
+    }));
+    // A deviation (see "Over dit voorbeeld"): the package leaves max-associations out of its match questions. QTI's default is then 1, so a
+    // second pair is not valid, while the questions ask for three or more. 0 is no limit, as Wikiwijs plays them.
+    test.addEventListener("qc-item-transform", ({ detail }) => detail.transformer.fn((xml) => {
+      for (const match of xml.querySelectorAll("qti-match-interaction:not([max-associations])")) match.setAttribute("max-associations", "0");
+    }));
 
     // The answer key in review: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
-    test.configContext = { correctResponseMode: "full", fullCorrectResponseOnlyWhenIncorrect: true };
+    test.configContext = { correctResponseMode: "full" };
 
     // Restore and deep link: the state (answers, position, and whether the part was handed in) is kept in sessionStorage, #/<id> opens that question.
     // Next to it the page's own: which open questions the candidate graded (SCORE is declared with a default of 0, so the score cannot tell),
@@ -165,14 +169,17 @@
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
     const graded = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:graded`) ?? "[]"));
     const seen = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:seen`) ?? "[]"));
+    const finished = () => "finished" in html.dataset;
+    if (sessionStorage.getItem(`${KEY}:finished`)) html.dataset.finished = "";
     const saveGraded = () => {
+      for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = !finished(); // in the list: opens once the test is finished
       sessionStorage.setItem(`${KEY}:graded`, JSON.stringify([...graded]));
       sessionStorage.setItem(`${KEY}:seen`, JSON.stringify([...seen]));
-      test.itemData = [...new Set([...graded, ...seen, ...human])].map((identifier) => ({ identifier, graded: graded.has(identifier), seen: seen.has(identifier), human: human.has(identifier) }));
+      test.itemData = [...new Set([...graded, ...seen, ...human])].map((identifier) => ({ identifier, graded: graded.has(identifier), seen: seen.has(identifier), human: human.has(identifier), finished: finished() }));
     };
     saveGraded();
 
-    if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; }
+    if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; html.dataset.started = ""; }
     let first = true, current, onScreen, submitted = false;
     test.addEventListener("qc-test-navigated", (e) => {
       current = e.detail.id;
@@ -181,19 +188,26 @@
       history.replaceState(null, "", `#/${e.detail.id}`);
     });
     test.addEventListener("qc-item-rubric-placement", (e) => $("#instructie").replaceChildren(e.detail.element));
-    test.addEventListener("qc-test-navigate", () => { if (!first) html.dataset.view = "item"; $("#dropdown").open = false; });
+    test.addEventListener("qc-test-navigate", () => { if (!first) { html.dataset.view = "item"; html.dataset.started = ""; } $("#dropdown").open = false; });
     // Start and Resultaat (some rendered by a stamp later): one listener for every [data-show] button
     document.addEventListener("click", (e) => {
       const button = e.target.closest("[data-show]");
       if (!button) return;
+      if (button.dataset.show === "resultaat") finish();
       html.dataset.view = button.dataset.show;
       $("#dropdown").open = false;
     });
+    // The test is finished once it is handed in and the open questions are graded: the result opens, and the list says what was right
+    const finish = () => {
+      html.dataset.finished = "";
+      sessionStorage.setItem(`${KEY}:finished`, "true");
+      saveGraded();
+    };
 
     // Toets inleveren (test-submit) hands the part in; its items' attempts end with their held scores, and activeTestpart.submitted turns true.
     // Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21): Wikiwijs posts every response to its backend here.
     let handedIn = false;
-    test.addEventListener("qc-test-part-submitted", () => (handedIn = true));
+    test.addEventListener("qc-test-part-submitted", () => { handedIn = true; $("#hand-in").close(); });
 
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
     document.addEventListener("click", (e) => {
@@ -207,19 +221,21 @@
     // After hand-in every question is locked (the part cannot close its items yet, qti-components Q-60), shows its marks and,
     // next to a wrong answer, the answer key. The state stamp says when: activeTestpart.submitted.
     test.addEventListener("qc-item-rendered", (e) => { onScreen = e.detail; if (submitted) onScreen.disabled = true; });
+    let marks;
     $("#state").addEventListener("qc-stamp-context-updated", (e) => {
-      const { activeTestpart: part } = e.detail;
+      const { activeTestpart: part, activeItem: item } = e.detail;
+      // The marks: the open question has none until the candidate graded it
+      const show = !!part?.submitted && (!item?.data?.human || !!item.data.graded);
+      if (show !== marks) test.showCandidateCorrection((marks = show));
       if (!part?.submitted || submitted) return;
       submitted = true;
-      test.view = "scorer";
+      test.view = "scorer"; // shows the answer model and, with the corrections package, the answer key
       if (onScreen) onScreen.disabled = true;
-      test.showCandidateCorrection(true);
-      test.showCorrectResponse(true);
       // Just handed in (not a restored session): the grading phase, the first open question not graded yet, else the result
       if (!handedIn) return;
       const open = part.items.find((i) => i.data?.human && !i.data?.graded);
       if (open) test.navigateTo("item", open.instance);
-      else html.dataset.view = "resultaat";
+      else { finish(); html.dataset.view = "resultaat"; }
     });
   </script>
 </head>
@@ -248,7 +264,7 @@
             <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg border border-page bg-surface px-3 py-1.5 font-semibold shadow-[0_3px_0_#c7b8d4] [&::-webkit-details-marker]:hidden">
               <span class="only-start">Start</span>
               <span class="only-resultaat">Resultaat</span>
-              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (activeItem.valid && !activeItem.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : activeItem.data.human && !activeItem.data.graded ? 'bi-pencil text-[#007ac3]' : activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
+              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeItem.data.finished ? (activeTestpart.items.slice(activeItem.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : activeItem.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
               <i class="bi bi-chevron-down text-lg"></i>
             </summary>
             <div class="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto bg-surface py-2 shadow-[0_8px_24px_rgb(62_20_78/0.25)]">
@@ -256,11 +272,11 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                    <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                   </template>
                 </template>
               </test-stamp>
-              <test-stamp><template><template type="if" if="{{ activeTestpart.submitted }}"><button data-show="resultaat" class="nav-resultaat block w-full cursor-pointer px-4 py-2 text-left font-slab hover:bg-[#f6f4fb]">Resultaat</button></template></template></test-stamp>
+              <button data-show="resultaat" disabled class="nav-resultaat block w-full cursor-pointer px-4 py-2 text-left font-slab hover:bg-[#f6f4fb]">Resultaat</button>
             </div>
           </details>
 
@@ -274,42 +290,39 @@
               <p class="mb-4">Dit is een toets. Je kunt elke vraag maar één keer beantwoorden. Pas als je de toets helemaal klaar hebt, zie je welke antwoorden goed zijn.</p>
               <h4 class="mb-2 font-slab font-semibold">Instructie voor leerling</h4>
               <div id="instructie" class="mb-6 w-full"></div>
-              <test-stamp><template><test-item-link class="primary" item-id="{{ activeTestpart.items[0].instance }}">{{ activeTestpart.submitted ? 'Terugkijken' : 'Starten' }}</test-item-link></template></test-stamp>
+              <test-stamp class="only-unstarted"><template><test-item-link class="primary" item-id="{{ activeTestpart.items[0].instance }}">Starten</test-item-link></template></test-stamp>
             </section>
 
             <section class="only-item flex flex-col">
+              <!-- Handed in, the open question still to grade: Wikiwijs's explanation, above the question -->
+              <test-stamp><template><template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}">
+                <div class="alert mb-6" role="alert"><i class="bi bi-info-circle"></i><span>De toets is ingeleverd! 👍 Voordat je het resultaat kunt bekijken, moeten de open vragen nagekeken worden. Open vragen kunnen we niet automatisch nakijken, vandaar dat we dit aan jou vragen. Hoeveel punten heb je verdiend met jouw antwoord? Vergelijk jouw antwoord met het antwoordmodel.</span></div>
+              </template></template></test-stamp>
               <test-container class="block w-full">
                 <template>
                   <style>
                     qti-item-body { font-size: 1rem; line-height: 1.5; }
                     /* The item's picture keeps to its column */
                     qti-item-body img { max-width: 100%; height: auto; }
+                    /* The answer model (the scorer rubric block, shown after hand-in): Wikiwijs's blue box */
+                    qti-rubric-block[view~="scorer"] { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1.5rem; margin-top: 1.5rem; box-shadow: none; }
                   </style>
                 </template>
               </test-container>
-              <!-- The state of the question, from the stamp context: markers the CSS above reads (is-last, grading) and, after hand-in,
-                   the grading of the open question and the alert. "Right" is SCORE against MAXSCORE: QTI has no other measure. -->
+              <!-- The state of the question, from the stamp context: markers the CSS above reads (is-last, grading) and,
+                   between hand-in and the result, the grading of the open question. The review has no alert: the marks say it. -->
               <test-stamp id="state">
                 <template>
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
-                  <template type="if" if="{{ activeTestpart.submitted && activeTestpart.items.some((i) => i.data.human && !i.data.graded) }}"><span class="grading hidden"></span></template>
-                  <template type="if" if="{{ activeTestpart.submitted }}">
+                  <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}">
+                    <span class="grading hidden"></span>
                     <template type="if" if="{{ activeItem.data.human }}">
-                      <div class="alert alert-info flex-wrap" role="group" aria-label="Kijk je antwoord zelf na">
-                        <i class="bi bi-pencil"></i><span class="mr-auto">Deze vraag kijk je zelf na, met het antwoordmodel hierboven. Hoe goed is je antwoord?</span>
+                      <div class="mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
+                        <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
                         <button class="grade" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
                         <button class="grade" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
                         <button class="grade" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
                       </div>
-                    </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore }}">
-                      <div class="alert alert-success" role="alert"><i class="bi bi-check-lg"></i>Goed! Je antwoord klopt helemaal.</div>
-                    </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.score >= activeItem.maxScore) }}">
-                      <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-lg"></i>Je antwoord klopt niet helemaal. Het goede antwoord staat eronder.</div>
-                    </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.maxScore > 0 && !(activeItem.score > 0) }}">
-                      <div class="alert alert-danger" role="alert"><i class="bi bi-x-lg"></i>Je antwoord is niet goed. Het goede antwoord staat eronder.</div>
                     </template>
                   </template>
                 </template>
@@ -318,33 +331,44 @@
 
             <section class="only-resultaat flex flex-col items-start">
               <h3 class="mb-6 font-slab text-lg font-semibold">Resultaat</h3>
-              <test-stamp class="w-full">
+              <test-stamp>
                 <template>
-                  <p class="mb-6 text-lg">Je hebt <strong>{{ activeTestpart.items.filter((i) => i.maxScore > 0 && i.score >= i.maxScore).length }}</strong> van de {{ activeTestpart.items.length }} vragen goed. Klik op een vraag om je antwoord terug te zien; bij een fout antwoord staat het goede antwoord ernaast.</p>
-                  <ol class="grid gap-1 sm:grid-cols-2">
-                    <template type="repeat" repeat="{{ activeTestpart.items }}">
-                      <li><test-item-link item-id="{{ item.instance }}" class="nav-row w-full"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag<span class="ml-auto text-sm text-ink/60">{{ item.score }} / {{ item.maxScore }}</span></test-item-link></li>
-                    </template>
-                  </ol>
+                  <div class="mb-6 flex flex-wrap items-center gap-6">
+                    <div class="grid size-40 place-items-center rounded-full" style="background: conic-gradient(#007ac3 {{ 100 * activeTestpart.items.reduce((sum, i) => sum + i.score, 0) / activeTestpart.items.reduce((sum, i) => sum + i.maxScore, 0) }}%, #edecf6 0)">
+                      <strong class="grid size-28 place-items-center rounded-full bg-surface text-3xl">{{ (100 * activeTestpart.items.reduce((sum, i) => sum + i.score, 0) / activeTestpart.items.reduce((sum, i) => sum + i.maxScore, 0)).toFixed(0) }}%</strong>
+                    </div>
+                    <h2 class="font-slab text-2xl">{{ ((2 * activeTestpart.items.reduce((sum, i) => sum + i.score, 0)).toFixed(0) / 2).toLocaleString('nl-NL') }} van de {{ activeTestpart.items.reduce((sum, i) => sum + i.maxScore, 0).toLocaleString('nl-NL') }} punten behaald</h2>
+                  </div>
                 </template>
               </test-stamp>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <p class="mb-4">Je hebt het einde bereikt. <i class="bi bi-flag-fill"></i></p>
+              <p class="mb-4">Ben je benieuwd naar de juiste antwoorden? Je kunt nu vrij door de vragen klikken om de antwoorden te bekijken.</p>
+              <p>Als je klaar bent kun je dit tabblad sluiten.</p>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); sessionStorage.removeItem('wikiwijs-summative:finished'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
           <!-- Vorige and Volgende, floating below the card; on the last question Toets inleveren (before hand-in) or the result (after) -->
           <nav class="only-item mt-3 flex items-center justify-between gap-1">
             <test-prev>Vorige</test-prev>
+            <test-stamp><template><template type="if" if="{{ activeItem.index == 1 }}"><button data-show="start" class="first-previous floating h-10 cursor-pointer bg-surface px-3 text-ink hover:bg-[#f6f4fb]">Vorige</button></template></template></test-stamp>
             <div class="flex">
               <test-next>Volgende</test-next>
-              <test-stamp><template><template type="if" if="{{ activeItem.index == activeTestpart.items.length }}">
-                <template type="if" if="{{ !activeTestpart.submitted }}"><test-submit>Toets inleveren</test-submit></template>
-                <template type="if" if="{{ activeTestpart.submitted }}"><button data-show="resultaat" class="to-result floating h-10 cursor-pointer bg-surface px-3 text-ink hover:bg-[#f6f4fb]">Volgende</button></template>
-              </template></template></test-stamp>
+              <test-stamp>
+                <template>
+                  <template type="if" if="{{ !activeTestpart.submitted && activeItem.index == activeTestpart.items.length }}"><button class="primary h-10 cursor-pointer bg-brand px-3 text-on-brand" onclick="document.querySelector('#hand-in').showModal()">Toets inleveren</button></template>
+                  <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}"><button data-show="resultaat" ?disabled="{{ activeTestpart.items.some((i) => i.data.human && !i.data.graded) }}" class="finish primary h-10 cursor-pointer bg-brand px-3 text-on-brand">Toets inleveren</button></template>
+                  <template type="if" if="{{ activeItem.data.finished && activeItem.index == activeTestpart.items.length }}"><button data-show="resultaat" class="primary h-10 cursor-pointer bg-brand px-3 text-on-brand">Naar resultaat</button></template>
+                </template>
+              </test-stamp>
             </div>
+          </nav>
+          <nav class="only-start only-started mt-3 flex items-center justify-end">
+            <test-stamp><template><test-item-link class="floating" item-id="{{ activeTestpart.items[0].instance }}">Volgende</test-item-link></template></test-stamp>
           </nav>
           <nav class="only-resultaat mt-3 flex items-center justify-between gap-1">
             <test-stamp><template><test-item-link class="floating" item-id="{{ activeTestpart.items[activeTestpart.items.length - 1].instance }}">Vorige</test-item-link></template></test-stamp>
+            <button class="floating h-10 bg-surface px-3 text-ink opacity-45" disabled>Volgende</button>
           </nav>
         </div>
 
@@ -355,14 +379,22 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !activeTestpart.submitted ? (item.valid && !item.isDefaultResponse ? 'bi-circle-fill text-[#9b77a9]' : 'bi-circle text-[#9b77a9]') : item.data.human && !item.data.graded ? 'bi-pencil text-[#007ac3]' : item.maxScore > 0 && item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                  <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                 </template>
               </template>
             </test-stamp>
-            <test-stamp><template><template type="if" if="{{ activeTestpart.submitted }}"><button data-show="resultaat" class="nav-resultaat block w-full cursor-pointer px-4 py-2 text-left font-slab hover:bg-[#f6f4fb]">Resultaat</button></template></template></test-stamp>
+            <button data-show="resultaat" disabled class="nav-resultaat block w-full cursor-pointer px-4 py-2 text-left font-slab hover:bg-[#f6f4fb]">Resultaat</button>
           </nav>
         </aside>
       </div>
+
+      <!-- Toets inleveren asks first; test-submit hands the part in -->
+      <dialog id="hand-in" aria-labelledby="hand-in-title" class="m-auto w-[min(50rem,calc(100vw-2rem))] rounded-box bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/50">
+        <h2 id="hand-in-title" class="mb-4 font-slab text-xl">Toets inleveren</h2>
+        <p class="mb-4">Weet je zeker dat je de toets wilt inleveren?</p>
+        <p class="mb-6">Wanneer je de toets hebt ingeleverd, kun je je antwoorden niet meer veranderen.</p>
+        <form method="dialog" class="flex justify-end gap-3"><button class="h-10 cursor-pointer px-3 font-semibold">Annuleren</button><test-submit>Toets inleveren</test-submit></form>
+      </dialog>
 
       <footer class="mt-12 text-sm">
         <p class="mb-2">Deze toets is gemaakt door Kennisnet onder de licentie <i class="bi bi-cc-circle"></i> (<a class="font-semibold text-link underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.nl">CC BY-SA 4.0</a>)</p>
@@ -381,9 +413,9 @@
           <h3 class="font-semibold">Hooks</h3>
           <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">postLoadTestTransformCallback</code><span class="block text-xs opacity-70">maakt de part nonlinear en simultaneous, met max-attempts="1"</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">postLoadTransformCallback</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">itemData</code><span class="block text-xs opacity-70">graded, seen en human: wat de pagina zelf bijhoudt, voor de stamp</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-transform</code><span class="block text-xs opacity-70">maakt de part nonlinear en simultaneous, met max-attempts="1"</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-transform</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing; max-associations op de matchvragen (zie Afwijkingen)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">itemData</code><span class="block text-xs opacity-70">graded, seen, human en finished (ingeleverd en nagekeken): wat de pagina zelf bijhoudt, voor de stamp</span></li>
             <li class="py-2"><code class="text-xs font-semibold">configContext</code><span class="block text-xs opacity-70">het antwoordmodel naast een fout antwoord (correctResponseMode full)</span></li>
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
@@ -402,12 +434,28 @@
           <h3 class="font-semibold">In de stamp-templates</h3>
           <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
           <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">markers is-last, grading</code><span class="block text-xs opacity-70">lege spans die de CSS met :has() leest: Toets inleveren in plaats van Volgende; tijdens het nakijken alleen de open vragen bereikbaar</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">?disabled="{{ … }}"</code><span class="block text-xs opacity-70">zet disabled op een test-item-link: een vraag opent pas als hij bereikt is (item.data.seen)</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.submitted ? … : …</code><span class="block text-xs opacity-70">de knoppen, iconen en de melding na inleveren</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.items.some(…)</code><span class="block text-xs opacity-70">of er nog een open vraag zonder cijfer is</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">markers is-last, grading</code><span class="block text-xs opacity-70">lege spans die de CSS met :has() leest: Toets inleveren in plaats van Volgende; tijdens het nakijken alleen de open vraag bereikbaar</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">?disabled="{{ … }}"</code><span class="block text-xs opacity-70">zet disabled op een test-item-link: een vraag opent pas als hij bereikt is (item.data.seen); en op Toets inleveren tot de open vraag een cijfer heeft</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.submitted ? … : …</code><span class="block text-xs opacity-70">de knoppen en de melding na inleveren</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.items.some(…)</code><span class="block text-xs opacity-70">of er nog een open vraag zonder cijfer is, en of er een latere vraag bereikt is (dan is deze gepasseerd: ●)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: het percentage en de punten op Resultaat</span></li>
             <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">Afwijkingen</h3>
+          <p class="text-sm opacity-60">Waar de pagina afwijkt van de regel dat een fout in het pakket in de QTI zelf wordt hersteld:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">max-associations="0" in qc-item-transform</code><span class="block text-xs opacity-70">de matchvragen in het pakket hebben geen max-associations. In QTI is dat 1, dus een tweede paar is ongeldig, terwijl de vragen er drie of meer vragen. De pagina haalt de grens weg als het item laadt. Dit kan weg zodra Wikiwijs max-associations meegeeft in het pakket.</span></li>
+          </ul>
+          <p class="text-sm opacity-60">Waar de pagina anders is dan Wikiwijs Toetsen.</p>
+          <p class="text-sm opacity-60">De test <code class="text-xs">e2e/wikiwijs.spec.ts</code> speelt dezelfde toets in deze pagina en in de echte speler en vergelijkt na elke stap de knoppen, de vragenlijst, de meldingen, de markeringen en het antwoordmodel. Alleen dit verschilt:</p>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><span class="text-xs font-semibold">Geen kopie naast een goed antwoord</span><span class="block text-xs opacity-70">Wikiwijs toont bij de match- en volgordevragen het juiste antwoord ook naast een goed antwoord. Dat komt door een fout in oudere versies van qti-components. Hier krijgt een goed antwoord bij geen enkele vraagsoort een kopie (qti-components #599).</span></li>
+            <li class="py-2"><span class="text-xs font-semibold">Een tabel krijgt een goed of fout per vakje</span><span class="block text-xs opacity-70">Wikiwijs laat bij de tabelvraag niet zien welke vakjes goed zijn (qti-components 7).</span></li>
+            <li class="py-2"><span class="text-xs font-semibold">Volgorde: de langste goede reeks</span><span class="block text-xs opacity-70">Bij de volgordevraag zijn de stappen goed die onderling in de juiste volgorde staan. Wikiwijs kijkt per stap of die precies op zijn plek staat.</span></li>
+            <li class="py-2"><span class="text-xs font-semibold">Invulzin: een ingevulde kopie</span><span class="block text-xs opacity-70">Naast een fout antwoord staat de hele zin nog eens, goed ingevuld. Wikiwijs zet het goede woord achter elk vak.</span></li>
+            <li class="py-2"><span class="text-xs font-semibold">Opnieuw</span><span class="block text-xs opacity-70">de knop op Resultaat wist de bewaarde toestand, zodat het voorbeeld opnieuw kan. Wikiwijs heeft die niet.</span></li>
           </ul>
           </section>
           <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/wikiwijs-summative/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>

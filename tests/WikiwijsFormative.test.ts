@@ -181,16 +181,18 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   await w.choose(choice('choice1')) // ITEM001, wrong
   await w.check()
   await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
-  await w.open('ITEM002')
+  // Resultaat in the list opens once the practice has ended: on the last question, with Naar resultaat
+  const resultaat = w.doc.querySelector<HTMLButtonElement>('#dropdown [data-show="resultaat"]')!
+  expect(resultaat.disabled).toBe(true)
+  const qti = w.qtiTest as QtiTest & { navigateTo(type: 'item', id: string): void }
+  qti.navigateTo('item', 'ITEM016')
+  await until(() => w.current() === 'ITEM016', 'ITEM016 did not open')
+  await w.click(await until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('button')).find(b => b.textContent === 'Naar resultaat'), 'no Naar resultaat'))
+  await until(() => w.doc.documentElement.dataset.view === 'resultaat' && 'review' in w.doc.documentElement.dataset, 'Naar resultaat did not end the practice')
+  expect(resultaat.disabled).toBe(false)
+  await vi.waitFor(() => expect(w.doc.querySelector('.only-resultaat h2')!.textContent).toMatch(/^0 van de \d+ punten behaald$/))
 
-  const resultaat = w.doc.querySelector<HTMLElement>('#dropdown [data-show="resultaat"]')!
-  await w.click(resultaat)
-  await until(() => w.doc.documentElement.dataset.view === 'resultaat' && 'review' in w.doc.documentElement.dataset, 'Resultaat did not end the practice')
-  const summary = w.doc.querySelector('.only-resultaat p')!.textContent!.replace(/\s+/g, ' ')
-  expect(summary).toContain('Je hebt 0 van de 17 vragen goed, en 16 niet nagekeken.')
-
-  const link = w.doc.querySelector<HTMLElement>('.only-resultaat test-item-link[item-id="ITEM001"]')!
-  await w.click(link)
+  await w.click(w.doc.querySelector<HTMLElement>('#dropdown test-item-link[item-id="ITEM001"]')!)
   await until(() => w.current() === 'ITEM001' && w.item()?.getAttribute('identifier') === 'ITEM001' && w.doc.documentElement.dataset.view === 'item', 'ITEM001 did not open')
 
   const item = w.item()!
@@ -198,7 +200,7 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect')).toBe(true))
   // The full answer key: a filled-in copy of the interaction next to the candidate's
   await vi.waitFor(() => expect(item.querySelectorAll('qti-choice-interaction').length).toBe(2))
-  expect(w.alert()).toBe('Je antwoord is niet goed. Het goede antwoord staat eronder.')
+  expect(w.alert(), 'no alert in review: the marks say it').toBe('')
   expect(w.canCheck(), 'no Nakijken in review').toBe(false)
   expect(w.nextLocked()).toBe(false)
 })
