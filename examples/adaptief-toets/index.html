@@ -69,7 +69,7 @@
 
     // This page is the host. The components do the QTI; the host decides:
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
-    //  - where instructions go: qc-item-rubric-placement (optional; without it they show above the item, inside the card)
+    //  - where instructions go: qc-item-rubric-place (optional; without it they show above the item, inside the card)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
@@ -83,7 +83,7 @@
     if (location.hash) test.startAt = location.hash.slice(2);
     test.addEventListener("qc-test-navigated", (e) => history.replaceState(null, "", `#/${e.detail.id}`));
     // Instructions (qti-rubric-block class="qti-rubric-discretionary-placement") go above the item
-    test.addEventListener("qc-item-rubric-placement", (e) => document.querySelector("#rubric").append(e.detail.element));
+    test.addEventListener("qc-item-rubric-place", (e) => document.querySelector("#rubric").append(e.detail.element));
   </script>
 </head>
 
@@ -166,7 +166,7 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies boven het item (#rubric)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies boven het item (#rubric)</span></li>
           </ul>
           </section>
           <section>

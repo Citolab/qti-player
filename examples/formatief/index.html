@@ -76,11 +76,11 @@
 
     // This page is the host. The components do the QTI; the host decides:
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
-    //  - where instructions go: qc-item-rubric-placement (optional; here a modal dialog over the page that the candidate closes; without it they show above the item, inside the card)
+    //  - where instructions go: qc-item-rubric-place (optional; here a modal dialog over the page that the candidate closes; without it they show above the item, inside the card)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
-    //  - feedback: qc-feedback-show (cancelable) lets the host show the inline feedback itself
+    //  - feedback: qc-item-feedback-show (cancelable) lets the host show the inline feedback itself
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
     const test = document.querySelector("qti-test"), KEY = "formatief";
@@ -93,7 +93,7 @@
     // and shows a copy of its content at the same place, animated. The copies go at the next Nakijken.
     const pops = new Set();
     test.addEventListener("qc-test-end-attempt", () => { pops.forEach((p) => p.remove()); pops.clear(); }, true);
-    test.addEventListener("qc-feedback-show", (e) => {
+    test.addEventListener("qc-item-feedback-show", (e) => {
       if (e.detail.kind !== "inline") return;
       e.preventDefault();
       const el = e.detail.element;
@@ -102,7 +102,7 @@
       el.after(pop);
     });
     // Instructions (qti-rubric-block class="qti-rubric-discretionary-placement") go above the item
-    test.addEventListener("qc-item-rubric-placement", (e) => { const rubric = document.querySelector("#rubric"); rubric.prepend(e.detail.element); rubric.showModal(); });
+    test.addEventListener("qc-item-rubric-place", (e) => { const rubric = document.querySelector("#rubric"); rubric.prepend(e.detail.element); rubric.showModal(); });
   </script>
 </head>
 
@@ -216,8 +216,8 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies in een venster dat de kandidaat sluit</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-feedback-show</code><span class="block text-xs opacity-70">preventDefault: de feedback per keuze als eigen geanimeerde kopie</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies in een venster dat de kandidaat sluit</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-feedback-show</code><span class="block text-xs opacity-70">preventDefault: de feedback per keuze als eigen geanimeerde kopie</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-end-attempt</code><span class="block text-xs opacity-70">de request, in de capture-fase: haalt de kopieën weg voor de nieuwe feedback</span></li>
           </ul>
           </section>
