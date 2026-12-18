@@ -1,6 +1,6 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until, type QtiTest } from './frame'
+import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The wikiwijs example: the formative flow of Wikiwijs Toetsen (Kennisnet's oefentoets) on the Kennisnet Demonstratietoets, driven
@@ -94,50 +94,50 @@ test('wikiwijs: wrong, wrong again, then right; Nakijken goes once the answer is
 
   await w.choose(choice('choice1'))
   await w.check()
-  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  await settle(() => expect(w.alert()).toBe(NOT_RIGHT))
   expect(w.canCheck(), 'a wrong answer may be checked again').toBe(true)
 
   // The same wrong answer, checked again: the same alert, Nakijken stays
   await w.check()
-  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  await settle(() => expect(w.alert()).toBe(NOT_RIGHT))
   expect(w.canCheck()).toBe(true)
 
   await w.choose(choice('choice3'))
   await w.check()
-  await vi.waitFor(() => expect(w.alert()).toContain('Goed gedaan!'))
-  await vi.waitFor(() => expect(w.canCheck(), 'Nakijken is gone once SCORE reaches MAXSCORE').toBe(false))
+  await settle(() => expect(w.alert()).toContain('Goed gedaan!'))
+  await settle(() => expect(w.canCheck(), 'Nakijken is gone once SCORE reaches MAXSCORE').toBe(false))
   expect(w.nextLocked()).toBe(false)
 })
 
 test('wikiwijs: Volgende is locked until the question is checked, and again after a change', async () => {
   const w = await openWikiwijs()
   // Start shows the test's own instruction (its rubric block)
-  await vi.waitFor(() => expect(w.doc.querySelector('#instructie qti-rubric-block')?.textContent).toContain('Welkom bij de Kennisnet Demonstratietoets'))
+  await settle(() => expect(w.doc.querySelector('#instructie qti-rubric-block')?.textContent).toContain('Welkom bij de Kennisnet Demonstratietoets'))
   await w.start()
-  await vi.waitFor(() => expect(w.nextLocked(), 'not checked yet').toBe(true))
+  await settle(() => expect(w.nextLocked(), 'not checked yet').toBe(true))
   // Wikiwijs's list rule: a question opens only once every question before it is checked
   const locked = (id: string) => w.doc.querySelector(`#dropdown test-item-link[item-id="${id}"]`)!.hasAttribute('disabled')
-  await vi.waitFor(() => expect(locked('ITEM002'), 'ITEM001 not checked yet').toBe(true))
+  await settle(() => expect(locked('ITEM002'), 'ITEM001 not checked yet').toBe(true))
   expect(locked('ITEM001')).toBe(false)
 
   await w.choose(choice('choice1'))
   expect(w.nextLocked()).toBe(true)
   await w.check()
-  await vi.waitFor(() => expect(w.nextLocked(), 'checked').toBe(false))
-  await vi.waitFor(() => expect(locked('ITEM002'), 'ITEM001 checked: the next question opens').toBe(false))
+  await settle(() => expect(w.nextLocked(), 'checked').toBe(false))
+  await settle(() => expect(locked('ITEM002'), 'ITEM001 checked: the next question opens').toBe(false))
   expect(locked('ITEM003')).toBe(true)
-  await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect'), 'the wrong choice is marked').toBe(true))
+  await settle(() => expect(w.marked(choice('choice1'), 'incorrect'), 'the wrong choice is marked').toBe(true))
 
   // A changed answer: the marks and the alert go, Volgende waits for the next Nakijken
   await w.choose(choice('choice2'))
-  await vi.waitFor(() => expect(w.nextLocked(), 'changed since the check').toBe(true))
+  await settle(() => expect(w.nextLocked(), 'changed since the check').toBe(true))
   expect(w.alert()).toBe('')
   expect(w.marked(choice('choice1'), 'incorrect')).toBe(false)
   expect(w.marked(choice('choice2'), 'incorrect')).toBe(false)
 
   await w.check()
-  await vi.waitFor(() => expect(w.nextLocked()).toBe(false))
-  await vi.waitFor(() => expect(w.marked(choice('choice2'), 'incorrect')).toBe(true))
+  await settle(() => expect(w.nextLocked()).toBe(false))
+  await settle(() => expect(w.marked(choice('choice2'), 'incorrect')).toBe(true))
 })
 
 test('wikiwijs: the candidate grades the open question, and the marks follow the grade', async () => {
@@ -162,16 +162,16 @@ test('wikiwijs: the candidate grades the open question, and the marks follow the
   expect(w.canCheck()).toBe(false)
   // Checked: the scorer view shows the answer model (the item's rubric block view="scorer")
   const model = await until(() => w.item()?.querySelector('qti-rubric-block[view~="scorer"]'), 'no answer model')
-  await vi.waitFor(() => expect(w.style(model).display, 'the answer model shows after Nakijken').not.toBe('none'))
+  await settle(() => expect(w.style(model).display, 'the answer model shows after Nakijken').not.toBe('none'))
 
   await w.click(await grade('Deels juist'))
-  await vi.waitFor(() => expect(w.alert()).toContain('nog niet helemaal'))
-  await vi.waitFor(() => expect(w.marked(essay, 'partial')).toBe(true))
+  await settle(() => expect(w.alert()).toContain('nog niet helemaal'))
+  await settle(() => expect(w.marked(essay, 'partial')).toBe(true))
   expect(w.nextLocked()).toBe(false)
 
   await w.click(await grade('Helemaal juist'))
-  await vi.waitFor(() => expect(w.alert()).toContain('Goed gedaan!'))
-  await vi.waitFor(() => expect(w.marked(essay, 'correct')).toBe(true))
+  await settle(() => expect(w.alert()).toContain('Goed gedaan!'))
+  await settle(() => expect(w.marked(essay, 'correct')).toBe(true))
   expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('true')
 })
 
@@ -180,7 +180,7 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   await w.start()
   await w.choose(choice('choice1')) // ITEM001, wrong
   await w.check()
-  await vi.waitFor(() => expect(w.alert()).toBe(NOT_RIGHT))
+  await settle(() => expect(w.alert()).toBe(NOT_RIGHT))
   // Resultaat in the list opens once the practice has ended: on the last question, with Naar resultaat
   const resultaat = w.doc.querySelector<HTMLButtonElement>('#dropdown [data-show="resultaat"]')!
   expect(resultaat.disabled).toBe(true)
@@ -190,16 +190,16 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   await w.click(await until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('button')).find(b => b.textContent === 'Naar resultaat'), 'no Naar resultaat'))
   await until(() => w.doc.documentElement.dataset.view === 'resultaat' && 'review' in w.doc.documentElement.dataset, 'Naar resultaat did not end the practice')
   expect(resultaat.disabled).toBe(false)
-  await vi.waitFor(() => expect(w.doc.querySelector('.only-resultaat h2')!.textContent).toMatch(/^0 van de \d+ punten behaald$/))
+  await settle(() => expect(w.doc.querySelector('.only-resultaat h2')!.textContent).toMatch(/^0 van de \d+ punten behaald$/))
 
   await w.click(w.doc.querySelector<HTMLElement>('#dropdown test-item-link[item-id="ITEM001"]')!)
   await until(() => w.current() === 'ITEM001' && w.item()?.getAttribute('identifier') === 'ITEM001' && w.doc.documentElement.dataset.view === 'item', 'ITEM001 did not open')
 
   const item = w.item()!
-  await vi.waitFor(() => expect(item.disabled, 'locked in review').toBe(true))
-  await vi.waitFor(() => expect(w.marked(choice('choice1'), 'incorrect')).toBe(true))
+  await settle(() => expect(item.disabled, 'locked in review').toBe(true))
+  await settle(() => expect(w.marked(choice('choice1'), 'incorrect')).toBe(true))
   // The full answer key: a filled-in copy of the interaction next to the candidate's
-  await vi.waitFor(() => expect(item.querySelectorAll('qti-choice-interaction').length).toBe(2))
+  await settle(() => expect(item.querySelectorAll('qti-choice-interaction').length).toBe(2))
   expect(w.alert(), 'no alert in review: the marks say it').toBe('')
   expect(w.canCheck(), 'no Nakijken in review').toBe(false)
   expect(w.nextLocked()).toBe(false)

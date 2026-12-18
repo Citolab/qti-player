@@ -11,6 +11,12 @@ export const until = <T>(check: () => T | undefined | null | false, message: str
     { timeout, interval: 50 }
   )
 
+/**
+ * Retry an assertion until it holds, with the same budget as `until`. `vi.waitFor` alone gives up
+ * after 1 s, which a busy CI runner can exceed between a click and the item re-rendering.
+ */
+export const settle = <T>(assertion: () => T, timeout = 15000): Promise<T> => vi.waitFor(assertion, { timeout, interval: 50 })
+
 export interface QtiTest extends HTMLElement {
   state: { session: { navItemRefId?: string } }
 }
