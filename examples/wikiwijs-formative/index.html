@@ -193,7 +193,7 @@
       history.replaceState(null, "", `#/${e.detail.id}`);
     });
     // The instruction (the test's qti-rubric-block, class qti-rubric-discretionary-placement) goes on the Start page
-    test.addEventListener("qc-item-rubric-placement", (e) => $("#instructie").replaceChildren(e.detail.element));
+    test.addEventListener("qc-item-rubric-place", (e) => $("#instructie").replaceChildren(e.detail.element));
     // A navigation (list, Starten, Vorige, Volgende) shows the question and closes the dropdown; the test's own first navigation is not one
     test.addEventListener("qc-test-navigate", () => { if (!first) { html.dataset.view = "item"; html.dataset.started = ""; } $("#dropdown").open = false; });
     // Start and Resultaat (some rendered by a stamp later): one listener for every [data-show] button
@@ -426,7 +426,7 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigate</code><span class="block text-xs opacity-70">toont de vraag en sluit de dropdown</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-item-response-changed</code><span class="block text-xs opacity-70">een gewijzigd antwoord moet opnieuw worden nagekeken</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-item-attempt-ended</code><span class="block text-xs opacity-70">nagekeken: niet meer gewijzigd</span></li>

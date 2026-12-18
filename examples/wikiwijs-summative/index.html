@@ -187,7 +187,7 @@
       if (!seen.has(current)) { seen.add(current); saveGraded(); }
       history.replaceState(null, "", `#/${e.detail.id}`);
     });
-    test.addEventListener("qc-item-rubric-placement", (e) => $("#instructie").replaceChildren(e.detail.element));
+    test.addEventListener("qc-item-rubric-place", (e) => $("#instructie").replaceChildren(e.detail.element));
     test.addEventListener("qc-test-navigate", () => { if (!first) { html.dataset.view = "item"; html.dataset.started = ""; } $("#dropdown").open = false; });
     // Start and Resultaat (some rendered by a stamp later): one listener for every [data-show] button
     document.addEventListener("click", (e) => {
@@ -420,7 +420,7 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij en onthoudt welke vragen bereikt zijn</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigate</code><span class="block text-xs opacity-70">toont de vraag en sluit de dropdown</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-part-submitted</code><span class="block text-xs opacity-70">net ingeleverd: naar de open vraag om na te kijken</span></li>
             <li class="py-2"><code class="text-xs font-semibold">setOutcomes</code><span class="block text-xs opacity-70">het cijfer dat de kandidaat de open vraag geeft</span></li>

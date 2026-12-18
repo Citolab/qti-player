@@ -81,7 +81,7 @@
           <h3 class="font-semibold">Hooks</h3>
           <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-current/15 text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">postLoadTestTransformCallback</code><span class="block text-xs opacity-70">voegt qti-time-limits max-time toe aan het pakket (deprecated in 10.x voor qc-test-transform, dat er nog niet is)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-test-transform</code><span class="block text-xs opacity-70">voegt qti-time-limits max-time toe aan het pakket, voordat het wordt getoond</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-state-changed</code><span class="block text-xs opacity-70">leest session.timing: de resterende tijd</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-time-up</code><span class="block text-xs opacity-70">zet Volgende en Inleveren uit</span></li>
           </ul>
@@ -100,13 +100,14 @@
     const resterend = document.getElementById('resterend');
 
     // The page adds the limit: the package itself stays as it is (formatief, no time limit).
-    toets.postLoadTestTransformCallback = async transformer =>
-      transformer.fn(xml => {
+    toets.addEventListener('qc-test-transform', ({ detail }) =>
+      detail.transformer.fn(xml => {
         const test = xml.documentElement;
         const limiet = xml.createElementNS(test.namespaceURI, 'qti-time-limits');
         limiet.setAttribute('max-time', String(LIMIET));
         test.insertBefore(limiet, test.querySelector('qti-test-part'));
-      });
+      })
+    );
 
     // The time spent in the test, from the state: the running stretch counts up to now.
     let tijd = null;

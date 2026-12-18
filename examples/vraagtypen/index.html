@@ -68,11 +68,11 @@
 
     // This page is the host. The components do the QTI; the host decides:
     //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
-    //  - where instructions go: qc-item-rubric-placement (optional; without it they show above the item, inside the card)
+    //  - where instructions go: qc-item-rubric-place (optional; without it they show above the item, inside the card)
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: qc-test-navigated keeps the address bar in step, navigateTo opens a link (here by section)
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
-    //  - feedback: qc-feedback-show (cancelable) lets the host show the feedback block itself, here in a dialog
+    //  - feedback: qc-item-feedback-show (cancelable) lets the host show the feedback block itself, here in a dialog
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that section
     const test = document.querySelector("qti-test"), KEY = "vraagtypen";
@@ -88,13 +88,13 @@
       else history.replaceState(null, "", `#/${e.detail.id}`);
     });
     // Instructions (qti-rubric-block class="qti-rubric-discretionary-placement") go above the item
-    test.addEventListener("qc-item-rubric-placement", (e) => document.querySelector("#rubric").append(e.detail.element));
+    test.addEventListener("qc-item-rubric-place", (e) => document.querySelector("#rubric").append(e.detail.element));
 
     // Feedback after Nakijken: the host takes the qti-feedback-block over (preventDefault) and shows its content in a dialog.
     // Only for the item whose attempt just ended (Nakijken); feedback that comes back with a restored session stays in the card.
     let checked;
     test.addEventListener("qc-item-attempt-ended", (e) => (checked = e.detail.item));
-    test.addEventListener("qc-feedback-show", (e) => {
+    test.addEventListener("qc-item-feedback-show", (e) => {
       if (e.detail.kind !== "block" || e.detail.element.closest("qti-assessment-item")?.identifier !== checked) return;
       checked = undefined;
       e.preventDefault();
@@ -185,7 +185,7 @@
 
       <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
       <button class="fixed right-3 top-3 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-page" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
-      <!-- Feedback na Nakijken: de host toont de qti-feedback-block hier (qc-feedback-show) -->
+      <!-- Feedback na Nakijken: de host toont de qti-feedback-block hier (qc-item-feedback-show) -->
       <dialog id="feedback" class="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-box border-t-8 border-solid border-t-brand bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/40 data-[result=goed]:border-t-good data-[result=uitleg]:border-t-warn">
         <form method="dialog" class="flex flex-col gap-4 p-6">
           <div data-content class="text-[1.0625rem] leading-relaxed [&_p]:m-0"></div>
@@ -206,10 +206,10 @@
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
             <li class="py-2"><code class="text-xs font-semibold">navigateTo, in qc-test-navigated</code><span class="block text-xs opacity-70">een link #/&lt;sectie&gt;: start-at neemt geen sectie</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-placement</code><span class="block text-xs opacity-70">zet de instructies boven de vragen</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies boven de vragen</span></li>
             <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">Nakijken (test-end-attempt) bij elke vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-item-attempt-ended</code><span class="block text-xs opacity-70">onthoudt welk item net is nagekeken</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-feedback-show</code><span class="block text-xs opacity-70">preventDefault: het feedbackblok in een venster, alleen na Nakijken</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-feedback-show</code><span class="block text-xs opacity-70">preventDefault: het feedbackblok in een venster, alleen na Nakijken</span></li>
           </ul>
           </section>
           <section>
