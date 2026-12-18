@@ -1,6 +1,6 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until, type QtiTest } from './frame'
+import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The wikiwijs-summative example: the toets of Wikiwijs Toetsen on the same Kennisnet Demonstratietoets as the oefentoets, driven
@@ -77,7 +77,7 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
   await t.click(await until(() => t.doc.querySelector<HTMLElement>('test-item-link.primary'), 'no Starten'))
   await until(() => t.view() === 'item' && t.current() === 'ITEM001', 'Starten opened no question')
   // Wikiwijs's list rule: a question opens only once it was reached (QTI's completionStatus leaves not_attempted when it is shown)
-  await vi.waitFor(() => expect(t.link('ITEM002').hasAttribute('disabled'), 'not reached yet').toBe(true))
+  await settle(() => expect(t.link('ITEM002').hasAttribute('disabled'), 'not reached yet').toBe(true))
   expect(t.link('ITEM001').hasAttribute('disabled')).toBe(false)
 
   await t.choose(choice('choice1')) // wrong
@@ -108,7 +108,7 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
     await until(() => t.current() === id && t.item()?.getAttribute('identifier') === id, `Volgende did not reach ${id}`)
   } // ITEM016 is the last question (ITEM017 comes tenth in the test)
   const handIn = await until(() => t.button('Toets inleveren'), 'no Toets inleveren on the last question')
-  await vi.waitFor(() => expect(t.style(t.doc.querySelector('test-next')!).display, 'Toets inleveren takes the place of Volgende').toBe('none'))
+  await settle(() => expect(t.style(t.doc.querySelector('test-next')!).display, 'Toets inleveren takes the place of Volgende').toBe('none'))
   // It asks first
   await t.click(handIn)
   const dialog = t.doc.querySelector<HTMLDialogElement>('#hand-in')!
@@ -124,19 +124,19 @@ test('wikiwijs toets: no feedback before hand-in; after it the candidate grades 
   // Handed in: the scorer view, and straight to the open question, the only one that can be opened until it is graded
   await until(() => t.current() === 'ITEM005' && t.item()?.getAttribute('identifier') === 'ITEM005', 'hand-in did not open the open question')
   expect(t.qtiTest.getAttribute('view') ?? (t.qtiTest as unknown as { view: string }).view).toBe('scorer')
-  await vi.waitFor(() => expect(t.style(t.link('ITEM001')).pointerEvents, 'the other questions wait for the grading').toBe('none'))
+  await settle(() => expect(t.style(t.link('ITEM001')).pointerEvents, 'the other questions wait for the grading').toBe('none'))
   expect(t.style(t.link('ITEM005')).pointerEvents).not.toBe('none')
   expect(t.marked('qti-extended-text-interaction', 'incorrect'), 'no verdict before the grade').toBe(false)
   expect(t.button('Toets inleveren')!.disabled, 'waits for the grade').toBe(true)
 
   await t.click(await t.grade('Helemaal juist'))
-  await vi.waitFor(() => expect(t.marked('qti-extended-text-interaction', 'correct')).toBe(true))
-  await vi.waitFor(() => expect(t.button('Toets inleveren')!.disabled).toBe(false))
+  await settle(() => expect(t.marked('qti-extended-text-interaction', 'correct')).toBe(true))
+  await settle(() => expect(t.button('Toets inleveren')!.disabled).toBe(false))
   // Toets inleveren again: the result, and only now the list says right or wrong and every question opens
   expect(t.icon('ITEM001')).toContain('bi-circle-fill')
   await t.click(t.button('Toets inleveren')!)
   await until(() => t.view() === 'resultaat', 'no result')
-  await vi.waitFor(() => expect(t.style(t.link('ITEM001')).pointerEvents).not.toBe('none'))
+  await settle(() => expect(t.style(t.link('ITEM001')).pointerEvents).not.toBe('none'))
   expect(t.icon('ITEM005')).toContain('bi-check-circle-fill')
   expect(t.icon('ITEM001')).toContain('bi-x-circle-fill')
 })
@@ -147,23 +147,23 @@ test('wikiwijs toets: Resultaat counts the held scores; a wrong question shows l
   await until(() => t.current() === 'ITEM005' && t.item()?.getAttribute('identifier') === 'ITEM005' && t.win.location.hash === '#/ITEM005', 'hand-in did not open the open question')
   await t.click(await t.grade('Helemaal juist'))
 
-  await vi.waitFor(() => expect(t.button('Toets inleveren')!.disabled).toBe(false))
+  await settle(() => expect(t.button('Toets inleveren')!.disabled).toBe(false))
   await t.click(t.button('Toets inleveren')!)
   await until(() => t.view() === 'resultaat', 'Resultaat did not open')
-  await vi.waitFor(() => expect(t.doc.querySelector('.only-resultaat h2')!.textContent).toBe('1 van de 36 punten behaald'))
+  await settle(() => expect(t.doc.querySelector('.only-resultaat h2')!.textContent).toBe('1 van de 36 punten behaald'))
 
   await t.click(t.link('ITEM001'))
   await until(() => t.current() === 'ITEM001' && t.item()?.getAttribute('identifier') === 'ITEM001' && t.view() === 'item', 'ITEM001 did not open')
   const item = t.item()!
-  await vi.waitFor(() => expect(item.disabled, 'locked after hand-in').toBe(true))
-  await vi.waitFor(() => expect(t.marked(choice('choice1'), 'incorrect')).toBe(true))
-  await vi.waitFor(() => expect(item.querySelectorAll('qti-choice-interaction').length, 'the answer key next to the wrong answer').toBe(2))
+  await settle(() => expect(item.disabled, 'locked after hand-in').toBe(true))
+  await settle(() => expect(t.marked(choice('choice1'), 'incorrect')).toBe(true))
+  await settle(() => expect(item.querySelectorAll('qti-choice-interaction').length, 'the answer key next to the wrong answer').toBe(2))
   expect(t.alert(), 'no alert in review: the marks say it').toBe('')
 
   // A reload: the part is still handed in (session.submittedParts in the saved state), the question still locked and marked
   const again = await reload()
   await until(() => again.item()?.getAttribute('identifier') === 'ITEM001', 'the reload did not open ITEM001')
-  await vi.waitFor(() => expect(again.item()!.disabled, 'still locked after a reload').toBe(true))
-  await vi.waitFor(() => expect(again.marked(choice('choice1'), 'incorrect')).toBe(true))
+  await settle(() => expect(again.item()!.disabled, 'still locked after a reload').toBe(true))
+  await settle(() => expect(again.marked(choice('choice1'), 'incorrect')).toBe(true))
   expect(again.button('Toets inleveren'), 'no Toets inleveren once finished').toBeUndefined()
 })

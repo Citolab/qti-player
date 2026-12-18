@@ -1,6 +1,6 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until, type QtiTest } from './frame'
+import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The adaptive demos, driven through the real controls: answer, Nakijken, Volgende.
@@ -101,7 +101,7 @@ test('adaptief via de toets: working met begeleiding gives the tussenvragen, a w
   // pointing at the teller allows unlimited attempts: a wrong hotspot keeps Volgende locked
   await player.click(hotspot('A_N'))
   await player.check()
-  await vi.waitFor(() => expect(player.enabled('test-next')).toBe(false))
+  await settle(() => expect(player.enabled('test-next')).toBe(false))
   expect(await player.answer(hotspot('A_T'))).toBe('NOEMER')
   expect(await player.answer(hotspot('B_N'))).toBe('S1_TUSSEN')
 
@@ -142,7 +142,7 @@ test('adaptief binnen het item: a wrong answer keeps the item open until it comp
   // attempt 3: the retry decides; the item is completed, so Nakijken locks and Volgende unlocks
   await player.click(`qti-choice-interaction[response-identifier="R_RETRY"] ${choice('A')}`)
   await player.check()
-  await vi.waitFor(() => expect(player.enabled('test-end-attempt')).toBe(false))
+  await settle(() => expect(player.enabled('test-end-attempt')).toBe(false))
   expect(await player.next()).toBe('S2_ADAPTIEF')
 
   expect(await player.answer(mainChoice('B'))).toBe('S3_ADAPTIEF')
