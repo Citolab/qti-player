@@ -158,6 +158,28 @@
     test.addEventListener("qc-item-transform", ({ detail }) => detail.transformer.fn((xml) => {
       for (const match of xml.querySelectorAll("qti-match-interaction:not([max-associations])")) match.setAttribute("max-associations", "0");
     }));
+    // The validation messages in Dutch: the components' own are English ("Please select at least 1 option."). QTI has an attribute
+    // for each (shared vocabulary: data-min-selections-message, data-max-selections-message); the page puts them on every interaction
+    // that asks for a number, with that number in the text, as the item loads. A message the item carries itself is kept.
+    test.addEventListener("qc-item-transform", ({ detail }) => detail.transformer.fn((xml) => {
+      const say = (el, kind, text) => el.hasAttribute(`data-${kind}-selections-message`) || el.setAttribute(`data-${kind}-selections-message`, text);
+      const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+      // QTI's defaults: min 0, max 1 (an order interaction's max is all its choices: no message then)
+      const limits = (el, prefix, one, more, verb, maxDefault = 1) => {
+        const min = Number(el.getAttribute(`min-${prefix}`) ?? 0), max = Number(el.getAttribute(`max-${prefix}`) ?? maxDefault);
+        if (min > 0) say(el, "min", `${verb} minstens ${count(min, one, more)}.`);
+        if (max > 0) say(el, "max", `${verb} niet meer dan ${count(max, one, more)}.`);
+      };
+      for (const el of xml.querySelectorAll("qti-choice-interaction, qti-hottext-interaction")) limits(el, "choices", "antwoord", "antwoorden", "Kies");
+      for (const el of xml.querySelectorAll("qti-select-point-interaction")) limits(el, "choices", "punt", "punten", "Kies");
+      for (const el of xml.querySelectorAll("qti-match-interaction, qti-associate-interaction, qti-gap-match-interaction")) limits(el, "associations", "koppeling", "koppelingen", "Maak");
+      // order: without min-choices every choice must be placed (QTI), with it that many
+      for (const el of xml.querySelectorAll("qti-order-interaction")) {
+        if (el.hasAttribute("min-choices")) limits(el, "choices", "keuze", "keuzes", "Zet", 0);
+        else say(el, "min", "Zet alle keuzes op hun plaats.");
+      }
+      for (const el of xml.querySelectorAll("qti-inline-choice-interaction")) say(el, "min", "Kies een antwoord.");
+    }));
 
     // The answer key in review: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
     test.configContext = { correctResponseMode: "full" };
@@ -414,7 +436,7 @@
           <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-line text-sm">
             <li class="py-2"><code class="text-xs font-semibold">qc-test-transform</code><span class="block text-xs opacity-70">maakt de part nonlinear en simultaneous, met max-attempts="1"</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-transform</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing; max-associations op de matchvragen (zie Afwijkingen)</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-transform</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing; max-associations op de matchvragen (zie Afwijkingen); Nederlandse validatieteksten (data-min-selections-message, data-max-selections-message) op elke interactie die om een aantal vraagt</span></li>
             <li class="py-2"><code class="text-xs font-semibold">itemData</code><span class="block text-xs opacity-70">graded, seen, human en finished (ingeleverd en nagekeken): wat de pagina zelf bijhoudt, voor de stamp</span></li>
             <li class="py-2"><code class="text-xs font-semibold">configContext</code><span class="block text-xs opacity-70">het antwoordmodel naast een fout antwoord (correctResponseMode full)</span></li>
             <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
