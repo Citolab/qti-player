@@ -106,7 +106,7 @@
     saveGraded();
 
     if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; html.dataset.started = ""; }
-    let first = true, current, onScreen, submitted = false;
+    let first = true, current, submitted = false;
     test.addEventListener("qc-test-navigated", (e) => {
       current = e.detail.id;
       first = false;
@@ -145,9 +145,8 @@
       saveGraded();
     });
 
-    // After hand-in every question is locked (the part cannot close its items yet, qti-components Q-60), shows its marks and,
-    // next to a wrong answer, the answer key. The state stamp says when: activeTestpart.submitted.
-    test.addEventListener("qc-item-rendered", (e) => { onScreen = e.detail; if (submitted) onScreen.disabled = true; });
+    // After hand-in every question shows its marks and, next to a wrong answer, the answer key. The state stamp says when:
+    // activeTestpart.submitted. The questions lock by themselves: handing in a simultaneous part closes them (QTI), also after a reload.
     let marks;
     $("#state").addEventListener("qc-stamp-context-updated", (e) => {
       const { activeTestpart: part, activeItem: item } = e.detail;
@@ -157,7 +156,6 @@
       if (!part?.submitted || submitted) return;
       submitted = true;
       test.view = "scorer"; // shows the answer model and, with the corrections package, the answer key
-      if (onScreen) onScreen.disabled = true;
       // Just handed in (not a restored session): the grading phase, the first open question not graded yet, else the result
       if (!handedIn) return;
       const open = part.items.find((i) => i.data?.human && !i.data?.graded);
