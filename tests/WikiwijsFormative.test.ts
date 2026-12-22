@@ -242,3 +242,35 @@ test('wikiwijs: an answer, Nakijken and a grade before qc-test-navigated count f
   await w.check()
   expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('false')
 })
+
+test('wikiwijs: after a reload a changed answer still waits for Nakijken and an ungraded open question for its grade', async () => {
+  const w = await openWikiwijs()
+  await w.start()
+  await w.choose(choice('choice1'))
+  await w.check()
+  await w.choose(choice('choice2')) // changed since the check
+  await settle(() => expect(w.nextLocked()).toBe(true))
+  const qti = w.qtiTest as QtiTest & { navigateTo(type: 'item', id: string): void }
+  qti.navigateTo('item', 'ITEM005')
+  await until(() => w.current() === 'ITEM005' && w.item()?.getAttribute('identifier') === 'ITEM005', 'ITEM005 did not open')
+  const textarea = await until(() => w.item()?.querySelector('qti-extended-text-interaction')?.shadowRoot?.querySelector('textarea'), 'no textarea')
+  textarea.value = 'Zon en wind vullen elkaar aan.'
+  textarea.dispatchEvent(new Event('change', { bubbles: true }))
+  await w.check()
+  qti.navigateTo('item', 'ITEM001')
+  await until(() => w.current() === 'ITEM001' && w.item()?.getAttribute('identifier') === 'ITEM001', 'ITEM001 did not open')
+  // The page keeps nothing of its own: all of it is in the test's state
+  await settle(() => expect(Object.keys(w.win.sessionStorage).filter(key => key.startsWith('wikiwijs-formative'))).toEqual(['wikiwijs-formative']))
+
+  w.win.location.reload()
+  const frame = w.win.frameElement as HTMLIFrameElement
+  const doc = await until(() => {
+    const next = frame.contentDocument
+    return next && next !== w.doc && next.querySelector('test-container')?.shadowRoot?.querySelector('qti-assessment-item') ? next : null
+  }, 'the page did not load again')
+  const icon = (id: string) => doc.querySelector(`#dropdown test-item-link[item-id="${id}"] i`)?.className ?? ''
+  await settle(() => expect(icon('ITEM001'), 'changed: open again').toContain('bi-circle '))
+  // ITEM005 is not on screen, so its external-scored is not known; that it is still to grade is
+  await settle(() => expect(icon('ITEM005'), 'still to grade').toContain('bi-circle-fill'))
+  expect(doc.defaultView!.getComputedStyle(doc.querySelector('test-next')!).pointerEvents).toBe('none')
+})

@@ -54,63 +54,49 @@
     //    plays with when it loads: a simultaneous part, one attempt per question. QTI then holds every score until the part is handed in.
     //  - Toets inleveren: test-submit on the last question hands the part in; QTI scores every answer then (simultaneous)
     //  - after hand-in: the scorer view (the answer model of the open question), the open question graded by the candidate, then the result and the review
-    // What QTI knows is read in <test-stamp> templates: activeTestpart.submitted, item.valid / isDefaultResponse (answered), score, maxScore; the page's own item.data (graded, seen, human).
+    // What QTI knows is read in <test-stamp> templates: activeTestpart.submitted, item.completionStatus (reached or not), externalScored, graded, score, maxScore; the page's own is item.data.finished.
 
     const test = document.querySelector("qti-test"), KEY = "wikiwijs-summative";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
 
     // A testing aid, not part of the Wikiwijs flow (see AFWIJKINGEN.md): "Laad ingevulde toets" plays the same package with one question
     // more, ITEM018 with modal feedback (public/wikiwijs-modal), in a state where every question is answered, and opens that last question.
-    // state.json, next to this page, holds the test's state and the page's own keys, made once by answering every question in this page.
+    // state.json, next to this page, holds the test's state, made once by answering every question in this page.
     // Opnieuw goes back to the original package.
     const WITH_MODAL = "../../wikiwijs-modal/AssessmentTest.xml";
     if (sessionStorage.getItem(`${KEY}:package`)) test.src = sessionStorage.getItem(`${KEY}:package`);
     $("#load-filled").addEventListener("click", () => {
       for (const key of Object.keys(sessionStorage)) if (key === KEY || key.startsWith(`${KEY}:`)) sessionStorage.removeItem(key);
-      sessionStorage.setItem(KEY, JSON.stringify(FILLED.state));
-      for (const [name, value] of Object.entries(FILLED.page)) sessionStorage.setItem(`${KEY}:${name}`, JSON.stringify(value));
+      sessionStorage.setItem(KEY, JSON.stringify(FILLED));
       sessionStorage.setItem(`${KEY}:package`, WITH_MODAL);
-      history.replaceState(null, "", `${location.pathname}#/${FILLED.state.test.items.at(-1).identifier}`);
+      history.replaceState(null, "", `${location.pathname}#/${FILLED.test.items.at(-1).identifier}`);
       location.reload();
     });
-
-    // Which questions a person scores (transform.js marks them external-scored="human"): the candidate grades those. The page keeps them
-    // and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
-    // Kept in sessionStorage with the rest: an item is transformed only once it is on screen, so after a reload the page would not know it.
-    const human = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:human`) ?? "[]"));
-    test.addEventListener("qc-item-transform", ({ detail: { transformer, itemRef } }) => transformer.fn((xml) => {
-      if (!xml.querySelector('qti-outcome-declaration[external-scored="human"]')) return;
-      human.add(itemRef.getAttribute("identifier"));
-      saveGraded();
-    }));
 
     // The answer key in review: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
     test.configContext = { correctResponseMode: "full" };
 
     // Restore and deep link: the state (answers, position, and whether the part was handed in) is kept in sessionStorage, #/<id> opens that question.
-    // Next to it the page's own: which open questions the candidate graded (SCORE is declared with a default of 0, so the score cannot tell),
-    // and which questions were reached (item.data.seen): a question in the list opens once it was reached.
+    // Which questions were reached and which open questions were graded are in the state too. Next to it one thing of the page's own:
+    // whether the test is finished (graded, and Toets inleveren pressed again), which QTI has no moment for. The stamp gets it as itemData.
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    const graded = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:graded`) ?? "[]"));
-    const seen = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:seen`) ?? "[]"));
-    const finished = () => "finished" in html.dataset;
     if (sessionStorage.getItem(`${KEY}:finished`)) html.dataset.finished = "";
-    const saveGraded = () => {
-      for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = !finished(); // in the list: opens once the test is finished
-      sessionStorage.setItem(`${KEY}:graded`, JSON.stringify([...graded]));
-      sessionStorage.setItem(`${KEY}:seen`, JSON.stringify([...seen]));
-      sessionStorage.setItem(`${KEY}:human`, JSON.stringify([...human]));
-      test.itemData = [...new Set([...graded, ...seen, ...human])].map((identifier) => ({ identifier, graded: graded.has(identifier), seen: seen.has(identifier), human: human.has(identifier), finished: finished() }));
+    let questions = [];
+    const showFinished = () => {
+      const finished = "finished" in html.dataset;
+      for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = !finished; // in the list: opens once the test is finished
+      test.itemData = questions.map((identifier) => ({ identifier, finished }));
     };
-    saveGraded();
+    test.addEventListener("qc-test-loaded", ({ detail }) => {
+      questions = [...detail.querySelectorAll("qti-assessment-item-ref")].map((ref) => ref.getAttribute("identifier"));
+      showFinished();
+    });
 
     if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; html.dataset.started = ""; }
-    let first = true, current, submitted = false;
+    let first = true, submitted = false;
     test.addEventListener("qc-test-navigated", (e) => {
-      current = e.detail.id;
       first = false;
-      if (!seen.has(current)) { seen.add(current); saveGraded(); }
       history.replaceState(null, "", `#/${e.detail.id}`);
     });
     test.addEventListener("qc-item-rubric-place", (e) => $("#instructie").replaceChildren(e.detail.element));
@@ -127,7 +113,7 @@
     const finish = () => {
       html.dataset.finished = "";
       sessionStorage.setItem(`${KEY}:finished`, "true");
-      saveGraded();
+      showFinished();
     };
 
     // Toets inleveren (test-submit) hands the part in; its items' attempts end with their held scores, and activeTestpart.submitted turns true.
@@ -136,13 +122,11 @@
     test.addEventListener("qc-test-part-submitted", () => { handedIn = true; $("#hand-in").close(); });
 
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
-    // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so `current` can still be the previous one.
+    // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so an id kept from that event can still be the previous one.
     document.addEventListener("click", (e) => {
       const grade = e.target.closest("[data-grade]");
       if (!grade) return;
-      graded.add(grade.dataset.item);
       test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], grade.dataset.item);
-      saveGraded();
     });
 
     // After hand-in every question shows its marks and, next to a wrong answer, the answer key. The state stamp says when:
@@ -151,14 +135,14 @@
     $("#state").addEventListener("qc-stamp-context-updated", (e) => {
       const { activeTestpart: part, activeItem: item } = e.detail;
       // The marks: the open question has none until the candidate graded it
-      const show = !!part?.submitted && (!item?.data?.human || !!item.data.graded);
+      const show = !!part?.submitted && item?.graded !== false;
       if (show !== marks) test.showCandidateCorrection((marks = show));
       if (!part?.submitted || submitted) return;
       submitted = true;
       test.view = "scorer"; // shows the answer model and, with the corrections package, the answer key
       // Just handed in (not a restored session): the grading phase, the first open question not graded yet, else the result
       if (!handedIn) return;
-      const open = part.items.find((i) => i.data?.human && !i.data?.graded);
+      const open = part.items.find((i) => i.graded === false);
       if (open) test.navigateTo("item", open.instance);
       else { finish(); html.dataset.view = "resultaat"; }
     });
@@ -189,7 +173,7 @@
             <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg border border-page bg-surface px-3 py-1.5 font-semibold shadow-[0_3px_0_#c7b8d4] [&::-webkit-details-marker]:hidden">
               <span class="only-start">Start</span>
               <span class="only-resultaat">Resultaat</span>
-              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeItem.data.finished ? (activeTestpart.items.slice(activeItem.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : activeItem.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
+              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !activeItem.data.finished ? (activeTestpart.items.slice(activeItem.index).some((i) => i.completionStatus != 'not_attempted') ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : activeItem.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
               <i class="bi bi-chevron-down text-lg"></i>
             </summary>
             <div class="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto bg-surface py-2 shadow-[0_8px_24px_rgb(62_20_78/0.25)]">
@@ -197,7 +181,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                    <test-item-link ?disabled="{{ !activeTestpart.submitted && item.completionStatus == 'not_attempted' }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.graded !== undefined ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.completionStatus != 'not_attempted') ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -241,12 +225,12 @@
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
                   <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}">
                     <span class="grading hidden"></span>
-                    <template type="if" if="{{ activeItem.data.human }}">
+                    <template type="if" if="{{ activeItem.externalScored == 'human' }}">
                       <div class="mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
                         <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
                       </div>
                     </template>
                   </template>
@@ -269,7 +253,7 @@
               <p class="mb-4">Je hebt het einde bereikt. <i class="bi bi-flag-fill"></i></p>
               <p class="mb-4">Ben je benieuwd naar de juiste antwoorden? Je kunt nu vrij door de vragen klikken om de antwoorden te bekijken.</p>
               <p>Als je klaar bent kun je dit tabblad sluiten.</p>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:package'); sessionStorage.removeItem('wikiwijs-summative:human'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); sessionStorage.removeItem('wikiwijs-summative:finished'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:package'); sessionStorage.removeItem('wikiwijs-summative:finished'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
@@ -282,7 +266,7 @@
               <test-stamp>
                 <template>
                   <template type="if" if="{{ !activeTestpart.submitted && activeItem.index == activeTestpart.items.length }}"><button class="primary h-10 cursor-pointer bg-brand px-3 text-on-brand" onclick="document.querySelector('#hand-in').showModal()">Toets inleveren</button></template>
-                  <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}"><button data-show="resultaat" ?disabled="{{ activeTestpart.items.some((i) => i.data.human && !i.data.graded) }}" class="finish primary h-10 cursor-pointer bg-brand px-3 text-on-brand">Toets inleveren</button></template>
+                  <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}"><button data-show="resultaat" ?disabled="{{ activeTestpart.items.some((i) => i.graded === false) }}" class="finish primary h-10 cursor-pointer bg-brand px-3 text-on-brand">Toets inleveren</button></template>
                   <template type="if" if="{{ activeItem.data.finished && activeItem.index == activeTestpart.items.length }}"><button data-show="resultaat" class="primary h-10 cursor-pointer bg-brand px-3 text-on-brand">Naar resultaat</button></template>
                 </template>
               </test-stamp>
@@ -304,7 +288,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?disabled="{{ !activeTestpart.submitted && !item.data.seen }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.data.human ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.data.seen) ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                  <test-item-link ?disabled="{{ !activeTestpart.submitted && item.completionStatus == 'not_attempted' }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }} {{ item.graded !== undefined ? 'gradable' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !item.data.finished ? (activeTestpart.items.slice(item.index).some((i) => i.completionStatus != 'not_attempted') ? 'bi-circle-fill text-[#3e144e]' : 'bi-circle text-[#3e144e]') : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                 </template>
               </template>
             </test-stamp>

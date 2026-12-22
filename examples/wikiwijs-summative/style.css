@@ -56,8 +56,8 @@ button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; 
 /* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
 .nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb;
   --button-justify-content: flex-start; --button-padding-inline: 1rem; --button-gap: 0; font-family: "Roboto Slab", Georgia, serif; }
-/* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
-   page keeps which questions were shown (item.data.seen). The stamp sets disabled on the link, which greys it and keeps a
+/* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear):
+   until then its completionStatus is not_attempted. The stamp sets disabled on the link, which greys it and keeps a
    click from opening the question. After hand-in every question opens. */
 html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; background: #edecf6; }
 

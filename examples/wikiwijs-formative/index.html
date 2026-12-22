@@ -54,10 +54,10 @@
     //  - the formative settings: the package is Kennisnet's own, unchanged; transform.js adds what the oefentoets plays with when it loads
     //  - Nakijken: test-end-attempt runs the item's own response processing (max-attempts="0", added by transform.js: as often as the candidate likes);
     //    what follows (the alert, Nakijken gone once the maximum is reached, Volgende only after a check) is read from the stamp context
-    //  - a changed answer must be checked again: the page keeps which questions changed since their last check and hands them to the
-    //    stamp as itemData (item.data.dirty); the marks go, the alert goes and Volgende waits, as Wikiwijs does
+    //  - a changed answer must be checked again: the stamp says it changed since the last check (item.changed); the marks go, the alert
+    //    goes and Volgende waits, as Wikiwijs does
     //  - the open question (SCORE external-scored="human", added by transform.js): the candidate grades it, setOutcomes puts the grade in SCORE;
-    //    the page keeps that it was graded (item.data.graded), until the answer changes
+    //    the stamp says whether it was graded (item.graded: false while it still has to be, also after the answer changed)
     //  - Resultaat ends the practice with submit(): QTI closes every question, which then shows its marks and, next to a wrong answer, the answer key
 
     const test = document.querySelector("qti-test"), KEY = "wikiwijs-formative";
@@ -65,45 +65,26 @@
 
     // A testing aid, not part of the Wikiwijs flow (see AFWIJKINGEN.md): "Laad ingevulde toets" plays the same package with one question
     // more, ITEM018 with modal feedback (public/wikiwijs-modal), in a state where every question is answered, and opens that last question.
-    // state.json, next to this page, holds the test's state and the page's own keys, made once by answering every question in this page.
+    // state.json, next to this page, holds the test's state, made once by answering every question in this page.
     // Opnieuw goes back to the original package.
     const WITH_MODAL = "../../wikiwijs-modal/AssessmentTest.xml";
     if (sessionStorage.getItem(`${KEY}:package`)) test.src = sessionStorage.getItem(`${KEY}:package`);
     $("#load-filled").addEventListener("click", () => {
       for (const key of Object.keys(sessionStorage)) if (key === KEY || key.startsWith(`${KEY}:`)) sessionStorage.removeItem(key);
-      sessionStorage.setItem(KEY, JSON.stringify(FILLED.state));
-      for (const [name, value] of Object.entries(FILLED.page)) sessionStorage.setItem(`${KEY}:${name}`, JSON.stringify(value));
+      sessionStorage.setItem(KEY, JSON.stringify(FILLED));
       sessionStorage.setItem(`${KEY}:package`, WITH_MODAL);
-      history.replaceState(null, "", `${location.pathname}#/${FILLED.state.test.items.at(-1).identifier}`);
+      history.replaceState(null, "", `${location.pathname}#/${FILLED.test.items.at(-1).identifier}`);
       location.reload();
     });
     const inReview = () => "review" in html.dataset;
-
-    // Which questions a person scores (transform.js marks them external-scored="human"): the candidate grades those. The page keeps them
-    // and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
-    const human = new Set();
-    test.addEventListener("qc-item-transform", ({ detail: { transformer, itemRef } }) => transformer.fn((xml) => {
-      if (!xml.querySelector('qti-outcome-declaration[external-scored="human"]')) return;
-      human.add(itemRef.getAttribute("identifier"));
-      savePage();
-    }));
 
     // The answer key: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
     test.configContext = { correctResponseMode: "full" };
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that question.
-    // Next to it the page's own: the questions changed since their last check and the ones graded. Whether the practice has ended is in the state.
+    // What changed since its last check, what was graded and whether the practice has ended are in the state too.
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    const page = { dirty: [], graded: [], human: [], ...JSON.parse(sessionStorage.getItem(`${KEY}:page`) ?? "{}") };
-    // Which items are open questions is kept too: an item is transformed only once it is on screen, so after a reload the page would not know it.
-    for (const identifier of page.human) human.add(identifier);
-    const dirty = new Set(page.dirty), graded = new Set(page.graded);
-    const savePage = () => {
-      sessionStorage.setItem(`${KEY}:page`, JSON.stringify({ dirty: [...dirty], graded: [...graded], human: [...human] }));
-      test.itemData = [...new Set([...dirty, ...graded, ...human])].map((identifier) => ({ identifier, dirty: dirty.has(identifier), graded: graded.has(identifier), human: human.has(identifier) }));
-    };
-    savePage();
 
     // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position; a link to a question opens that question, not Start
     if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; html.dataset.started = ""; }
@@ -125,25 +106,17 @@
       if (button.dataset.show === "resultaat" && !inReview()) test.submit(); // ends the practice: closes every question (QTI)
     });
 
-    // A changed answer must be checked again before the candidate may go on. The question is the one that sends the event.
-    const question = (e) => e.composedPath()[0].assessmentItemRefId;
-    test.addEventListener("qc-item-response-changed", (e) => { dirty.add(question(e)); graded.delete(question(e)); savePage(); });
-    // Nakijken: the attempt ended and its outcomes are final, so the question counts as checked again.
-    // Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21; its design is open). The proposal: a cancelable
-    // event before response processing; the host calls preventDefault() and hands back the outcomes of its scoring service
-    // (detail.respondWith(promise)), and the library applies them and ends the attempt. Until then the item's own processing scores.
-    test.addEventListener("qc-item-attempt-ended", (e) => {
-      dirty.delete(question(e));
-      savePage();
-    });
+    // Nakijken runs the item's own response processing. Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21;
+    // its design is open). The proposal: a cancelable event before response processing; the host calls preventDefault() and hands back
+    // the outcomes of its scoring service (detail.respondWith(promise)), and the library applies them and ends the attempt.
+    // After it a host listens to qc-item-attempt-ended: the attempt ended and its outcomes are final.
+
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
     // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so an id kept from that event can still be the previous one.
     document.addEventListener("click", (e) => {
       const grade = e.target.closest("[data-grade]");
       if (!grade) return;
-      graded.add(grade.dataset.item);
       test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], grade.dataset.item);
-      savePage();
     });
 
     // The marks show on a checked question that has not changed since (the open question once graded), and on every question in review;
@@ -152,9 +125,10 @@
     // The open question once checked, and every question in review: the scorer view, which shows the answer model (the item's rubric block view="scorer")
     let marks, key, view;
     const showMarks = (item) => {
-      const scorer = inReview() || (item?.data?.human && item.numAttempts > 0 && !item.data.dirty) ? "scorer" : "candidate";
+      const checked = item?.numAttempts > 0 && !item.changed;
+      const scorer = inReview() || (checked && item.externalScored === "human") ? "scorer" : "candidate";
       if (scorer !== view) test.view = view = scorer;
-      const show = inReview() || (item?.numAttempts > 0 && !item.data?.dirty && (!item.data?.human || !!item.data?.graded));
+      const show = inReview() || (checked && item.graded !== false);
       if (show !== marks) test.showCandidateCorrection((marks = show));
       if (inReview() !== key) test.showCorrectResponse((key = inReview()));
     };
@@ -192,7 +166,7 @@
             <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg border border-page bg-surface px-3 py-1.5 font-semibold shadow-[0_3px_0_#c7b8d4] [&::-webkit-details-marker]:hidden">
               <span class="only-start">Start</span>
               <span class="only-resultaat">Resultaat</span>
-              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !(activeItem.numAttempts > 0) || activeItem.data.dirty ? 'bi-circle text-[#3e144e]' : activeItem.data.human && !activeItem.data.graded ? 'bi-circle-fill text-[#3e144e]' : activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : activeItem.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
+              <test-stamp class="only-item"><template><span class="flex items-center font-slab font-normal"><span class="inline-block w-7">{{ activeItem.index }}</span><i class="mr-3 bi {{ !(activeItem.numAttempts > 0) || activeItem.changed ? 'bi-circle text-[#3e144e]' : activeItem.graded === false ? 'bi-circle-fill text-[#3e144e]' : activeItem.score >= activeItem.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : activeItem.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</span></template></test-stamp>
               <i class="bi bi-chevron-down text-lg"></i>
             </summary>
             <div class="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto bg-surface py-2 shadow-[0_8px_24px_rgb(62_20_78/0.25)]">
@@ -200,7 +174,7 @@
               <test-stamp>
                 <template>
                   <template type="repeat" repeat="{{ activeTestpart.items }}">
-                    <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !(item.numAttempts > 0) || item.data.dirty ? 'bi-circle text-[#3e144e]' : item.data.human && !item.data.graded ? 'bi-circle-fill text-[#3e144e]' : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                    <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !(item.numAttempts > 0) || item.changed ? 'bi-circle text-[#3e144e]' : item.graded === false ? 'bi-circle-fill text-[#3e144e]' : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                   </template>
                 </template>
               </test-stamp>
@@ -234,32 +208,32 @@
                 </template>
               </test-container>
               <!-- The state of the question, from the stamp context: the alert after Nakijken, and markers the CSS above reads
-                   (needs-check: not checked since the last change, or the open question not graded yet (item.data.graded: SCORE is declared with a default of 0,
-                   so the score cannot tell); hide-check: right, or graded by the
+                   (needs-check: not checked since the last change, or the open question not graded yet (graded is false then: SCORE is declared with a default
+                   of 0, so the score cannot tell); hide-check: right, or graded by the
                    candidate; is-last: the last question). "Right" is `optimal`: the last check reached the most the question can give. The candidate's own
                    grade comes after that check (setOutcomes), so there it is SCORE against MAXSCORE. -->
               <test-stamp id="state">
                 <template>
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
-                  <template type="if" if="{{ !(activeItem.numAttempts > 0) || activeItem.data.dirty || (activeItem.data.human && !activeItem.data.graded) }}"><span class="needs-check hidden"></span></template>
-                  <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.data.dirty }}">
-                    <template type="if" if="{{ activeItem.data.human || activeItem.optimal }}"><span class="hide-check hidden"></span></template>
-                    <template type="if" if="{{ activeItem.data.human ? activeItem.data.graded && activeItem.score >= activeItem.maxScore : activeItem.optimal }}">
+                  <template type="if" if="{{ !(activeItem.numAttempts > 0) || activeItem.changed || activeItem.graded === false }}"><span class="needs-check hidden"></span></template>
+                  <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.changed }}">
+                    <template type="if" if="{{ activeItem.externalScored == 'human' || activeItem.optimal }}"><span class="hide-check hidden"></span></template>
+                    <template type="if" if="{{ activeItem.externalScored == 'human' ? activeItem.graded && activeItem.score >= activeItem.maxScore : activeItem.optimal }}">
                       <div class="alert alert-success only-practice" role="alert"><i class="bi bi-check-lg"></i>Goed gedaan! Je antwoord klopt helemaal.</div>
                     </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.data.human ? activeItem.score >= activeItem.maxScore : activeItem.optimal) }}">
+                    <template type="if" if="{{ activeItem.graded !== false && activeItem.score > 0 && !(activeItem.externalScored == 'human' ? activeItem.score >= activeItem.maxScore : activeItem.optimal) }}">
                       <div class="alert alert-warning only-practice" role="alert"><i class="bi bi-dash-lg"></i>Je antwoord klopt nog niet helemaal. Pas je antwoord aan en probeer het juiste antwoord te ontdekken.</div>
                     </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && !(activeItem.score > 0) && (activeItem.data.human || !activeItem.optimal) }}">
+                    <template type="if" if="{{ activeItem.graded !== false && !(activeItem.score > 0) && (activeItem.externalScored == 'human' || !activeItem.optimal) }}">
                       <div class="alert alert-danger only-practice" role="alert"><i class="bi bi-x-lg"></i>Je antwoord is niet goed. Pas je antwoord aan en probeer nog eens.</div>
                     </template>
-                    <template type="if" if="{{ activeItem.data.human }}">
+                    <template type="if" if="{{ activeItem.externalScored == 'human' }}">
                       <div class="grading only-practice mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
                         <p class="w-full">Open vragen kunnen we niet automatisch nakijken. Vergelijk jouw antwoord met het antwoordmodel hierboven.</p>
                         <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
                       </div>
                     </template>
                   </template>
@@ -283,7 +257,7 @@
               <p class="mb-4">Je hebt het einde bereikt. <i class="bi bi-flag-fill"></i></p>
               <p class="mb-4">Ben je benieuwd naar de juiste antwoorden? Je kunt nu vrij door de vragen klikken om de antwoorden te bekijken.</p>
               <p>Als je klaar bent kun je dit tabblad sluiten.</p>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-formative'); sessionStorage.removeItem('wikiwijs-formative:package'); sessionStorage.removeItem('wikiwijs-formative:page'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-formative'); sessionStorage.removeItem('wikiwijs-formative:package'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
@@ -312,7 +286,7 @@
             <test-stamp>
               <template>
                 <template type="repeat" repeat="{{ activeTestpart.items }}">
-                  <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !(item.numAttempts > 0) || item.data.dirty ? 'bi-circle text-[#3e144e]' : item.data.human && !item.data.graded ? 'bi-circle-fill text-[#3e144e]' : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
+                  <test-item-link ?disabled="{{ !item.active && activeTestpart.items.slice(0, item.index - 1).some((i) => !(i.numAttempts > 0)) }}" item-id="{{ item.instance }}" class="nav-row block w-full {{ item.active ? 'is-active' : '' }}"><span class="inline-block w-7">{{ item.index }}</span><i class="mr-3 bi {{ !(item.numAttempts > 0) || item.changed ? 'bi-circle text-[#3e144e]' : item.graded === false ? 'bi-circle-fill text-[#3e144e]' : item.score >= item.maxScore ? 'bi-check-circle-fill text-[#2f8f46]' : item.score > 0 ? 'bi-dash-circle-fill text-[#f5a800]' : 'bi-x-circle-fill text-[#e60000]' }}"></i>Vraag</test-item-link>
                 </template>
               </template>
             </test-stamp>

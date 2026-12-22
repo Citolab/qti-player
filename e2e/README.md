@@ -22,14 +22,14 @@ The screenshots in both pages' `AFWIJKINGEN.md` (`examples/wikiwijs-*/verschille
 | Check as often as you like, never an empty answer | QTI: `max-attempts="0"`, `allow-skipping="false"`, `validate-responses="true"`; `<test-end-attempt>` | `buttons.check` |
 | Toets: one attempt, no scores before hand-in | QTI: `submission-mode="simultaneous"`, `max-attempts="1"`; `<test-submit>` | `marks`, `alert`, `list` |
 | Right, partly, wrong: alert and icon | stamp: `score` against `maxScore` | `alert`, `list` |
-| A changed answer must be checked again | page script: `item.data.dirty` | `alert`, `marks`, `buttons.next`, `list` |
+| A changed answer must be checked again | stamp: `item.changed` | `alert`, `marks`, `buttons.next`, `list` |
 | Volgende waits for Nakijken (oefentoets) | stamp marker and CSS `:has()` | `buttons.next` |
 | Nakijken goes once the answer is right | stamp marker and CSS `:has()` | `buttons.check` |
-| The list opens question by question | stamp: `?disabled` on `<test-item-link>`; toets: page script `item.data.seen` | `list` |
-| Toets: a dot for every question passed | stamp over `item.data.seen` | `list` |
+| The list opens question by question | stamp: `?disabled` on `<test-item-link>`; toets: `item.completionStatus` | `list` |
+| Toets: a dot for every question passed | stamp over `item.completionStatus` | `list` |
 | Vorige on question 1 goes to Start; Start then has Volgende | stamp and page CSS (`data-started`) | `buttons`, `page` |
 | Toets inleveren asks first | `<dialog>` around `<test-submit>` | the step itself |
-| The candidate grades the open question | QTI: `external-scored="human"`; page script: `setOutcomes` | `buttons.grade…`, `marks` |
+| The candidate grades the open question | QTI: `external-scored="human"`; stamp: `item.graded`; page script: `setOutcomes` | `buttons.grade…`, `marks` |
 | Toets: nothing else opens until it is graded and handed in again | stamp marker and CSS; page script `item.data.finished` | `buttons`, `list` |
 | Answer model | `view="scorer"` on `<qti-test>` | `answerModel` |
 | Marks and the right answer | corrections package: `showCandidateCorrection`, scorer view, `correctResponseMode: 'full'` | `marks`, `answerKey` |
