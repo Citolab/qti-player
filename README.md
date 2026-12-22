@@ -10,7 +10,7 @@ The player holds no opinion of its own: all behaviour comes from the QTI package
 
 | Example (`#/…`)  | Page                          | Package               | Theme (in the page) | Mode                                                                 |
 | ---------------- | ----------------------------- | --------------------- | ------------------- | -------------------------------------------------------------------- |
-| `formatief`      | `examples/formatief`          | `public/formatief`    | playful             | Formative: werkwoordspelling, 2 attempts, hint + explanation          |
+| `formatief`      | `examples/formatief`          | `public/formatief`    | playful             | Formative: werkwoordspelling, 2 attempts (an empty answer uses none), hint + explanation          |
 | `facet`          | `examples/facet`              | `public/facet`        | kennisnet           | Summative, in the layout of Facet: question numbers at the bottom, overview        |
 | `vraagtypen`     | `examples/vraagtypen`         | `public/vraagtypen`   | biologie            | One topic (fotosynthese) in 13 question types, all under each other (`navigate="section"`), one attempt per question, Nakijken per question |
 | `adaptief-toets` | `examples/adaptief-toets`     | `public/adaptief-toets` | cito              | ⅔ + ⅙, adaptive **in the test**: `qti-branch-rule` skips the hulpvragen when a step is right straight away |

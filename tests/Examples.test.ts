@@ -231,3 +231,26 @@ test('minimal: sessie/formative: Nakijken waits for a valid answer, and an inval
   await settle(() => expect(attempts()).toBe(1))
   await settle(() => expect(item()!.disabled).toBe(true))
 })
+
+test.each(['formatief', 'minimal'])('%s: the werkwoordspelling test holds Nakijken and Volgende until there is an answer', async id => {
+  const { doc } = await openPage(`examples/${id}/index.html`)
+  type Item = HTMLElement & { disabled: boolean; variables: { identifier: string; value: unknown }[] }
+  const root = () => doc.querySelector('test-container')?.shadowRoot
+  const item = () => root()?.querySelector<Item>('qti-assessment-item')
+  /** Nakijken stands under the question in minimal, and in a stamp in formatief. */
+  const check = () => root()?.querySelector<HTMLElement>('test-end-attempt') ?? doc.querySelector('test-stamp')?.shadowRoot?.querySelector<HTMLElement>('test-end-attempt') ?? doc.querySelector<HTMLElement>('test-end-attempt')
+  const held = (control: Element | null | undefined) => control?.hasAttribute('disabled')
+  const attempts = () => Number(item()!.variables.find(v => v.identifier === 'numAttempts')!.value)
+
+  await until(() => item()?.variables && held(check()), 'Nakijken is not held on an empty answer')
+  expect(held(doc.querySelector('test-next'))).toBe(true)
+  check()!.click()
+  expect(attempts()).toBe(0)
+
+  item()!.querySelector<HTMLElement>('qti-simple-choice')!.click()
+  await until(() => held(check()) === false, 'Nakijken stays held on an answer')
+  expect(held(doc.querySelector('test-next'))).toBe(false)
+  check()!.click()
+  await settle(() => expect(attempts()).toBe(1))
+  expect(item()!.disabled, 'one attempt is left').not.toBe(true)
+})
