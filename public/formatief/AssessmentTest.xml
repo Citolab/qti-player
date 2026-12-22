@@ -3,6 +3,7 @@
   FORMATIEF: oefenen met directe feedback.
   - linear + individual: elke vraag wordt apart nagekeken, pas daarna mag je door.
   - qti-item-session-control: max 2 pogingen, feedback ook na de laatste poging tonen.
+    Een leeg (allow-skipping) of ongeldig (validate-responses) antwoord kost geen poging: Nakijken en Volgende wachten.
   - De items zelf bepalen de feedback (hint na poging 1, uitleg na poging 2).
   - Outcome processing + qti-test-feedback leveren de eindrapportage.
 -->
@@ -22,7 +23,7 @@
   <qti-outcome-declaration identifier="FEEDBACK" base-type="identifier" cardinality="single" />
 
   <qti-test-part identifier="OEFENEN" navigation-mode="linear" submission-mode="individual">
-    <qti-item-session-control max-attempts="2" show-feedback="true" />
+    <qti-item-session-control max-attempts="2" show-feedback="true" allow-skipping="false" validate-responses="true" />
     <qti-assessment-section identifier="WERKWOORDSPELLING" title="Werkwoordspelling" visible="true">
       <qti-rubric-block use="instructions" view="candidate" class="qti-rubric-discretionary-placement">
         <qti-content-body>
