@@ -328,3 +328,21 @@ test('formatief: the right answer shows that the maximum is reached and locks th
   expect(item2()!.disabled).not.toBe(true)
   await until(() => doc2.querySelector('test-end-attempt'), 'no Nakijken on the next question')
 })
+
+test('minimal: sessie/formative: an empty answer to a question without a minimum is valid, so Nakijken is open', async () => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  type Item = HTMLElement & { variables: { identifier: string; value: unknown }[] }
+  const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  const check = () => item()?.parentNode?.querySelector<HTMLElement>('test-end-attempt') ?? null
+  const select = doc.querySelector('select') as HTMLSelectElement
+  select.value = '../../sessie/formative.xml'
+  select.dispatchEvent(new Event('change'))
+  await until(() => item()?.getAttribute('identifier') === 'keuze' && item()!.variables, 'keuze is not on screen')
+
+  const qtiTest = doc.querySelector('qti-test') as HTMLElement & { navigateTo(type: string, id: string): void }
+  for (const id of ['tekst', 'matrix', 'gatentekst', 'teller']) {
+    qtiTest.navigateTo('item', id)
+    await until(() => item()?.getAttribute('identifier') === id && item()!.variables, `${id} is not on screen`)
+    await until(() => check()?.hasAttribute('disabled') === false, `${id}: Nakijken is held on an empty answer`)
+  }
+})
