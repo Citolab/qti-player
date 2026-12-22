@@ -55,16 +55,10 @@
     }
     /* The dialog is the box: the rubric block inside it draws no box of its own (an unlayered rule, so it wins over the theme's layers) */
     #rubric qti-rubric-block { margin: 0; padding: 0; border: 0; background: none; }
-    /* "Goed": pops in when the answer is right, stays a moment and fades away. It keeps its place, so nothing moves when it goes. */
-    @keyframes badge-flash {
-      0% { opacity: 0; transform: translateY(0.5rem) scale(0.7); }
-      12% { opacity: 1; transform: translateY(0) scale(1.1); }
-      20% { transform: scale(1); }
-      75% { opacity: 1; }
-      100% { opacity: 0; transform: translateY(-0.25rem) scale(0.95); }
-    }
-    .badge-flash { animation: badge-flash 3s ease-out both; }
-    @media (prefers-reduced-motion: reduce) { .badge-flash { animation: none; } }
+    /* The maximum is reached: the badge pops in, in the place of Nakijken, and stays */
+    @keyframes badge-pop { from { opacity: 0; transform: translateY(0.5rem) scale(0.7); } }
+    .optimal-badge { animation: badge-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+    @media (prefers-reduced-motion: reduce) { .optimal-badge { animation: none; } }
     body { margin: 0; font-family: var(--qc-font-family); color: var(--qc-color-base-content);
       background: oklch(97.5% 0.02 235) radial-gradient(circle at 15% -10%, oklch(92% 0.06 235), transparent 45%); min-height: 100vh; }
   </style>
@@ -80,6 +74,7 @@
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
+    //  - the maximum reached: the badge instead of Nakijken, and the question locked
     //  - feedback: qc-item-feedback-show (cancelable) lets the host show the inline feedback itself
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
@@ -103,6 +98,12 @@
     });
     // Instructions (qti-rubric-block class="qti-rubric-discretionary-placement") go above the item
     test.addEventListener("qc-item-rubric-place", (e) => { const rubric = document.querySelector("#rubric"); rubric.prepend(e.detail.element); rubric.showModal(); });
+    // The most a question can give is reached (the stamp's `optimal`): nothing to improve, so the question locks. Left open, another choice
+    // and then Volgende would end one more attempt, and the score would drop unseen. QTI has no such stop for these items (see Afwijkingen).
+    test.addEventListener("qc-stamp-context-updated", ({ detail: { activeItem } }) => {
+      const item = activeItem.optimal && test.item(activeItem.instance);
+      if (item) item.disabled = true;
+    });
   </script>
 </head>
 
@@ -161,11 +162,14 @@
       <test-stamp class="block">
         <template>
           <div class="flex flex-wrap items-center gap-3 px-1">
-            <test-end-attempt class="[--button-background-color:var(--qc-color-primary)] [--button-color:var(--qc-color-primary-content)] [--button-border-color:var(--qc-color-primary)] [--button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
-            <span class="text-sm font-bold text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.sessionControl.maxAttempts > 0 ? activeItem.sessionControl.maxAttempts : '∞' }}</span>
-            <template type="if" if="{{ activeItem.numAttempts > 0 && activeItem.optimal }}">
-              <span class="badge-flash rounded-full bg-good/15 px-3 py-1 text-sm font-semibold text-good"><i class="bi bi-check-lg me-1"></i>Goed</span>
+            <!-- Once the maximum is reached there is nothing left to check: the badge takes the place of the button -->
+            <template type="if" if="{{ !activeItem.optimal }}">
+              <test-end-attempt class="[--button-background-color:var(--qc-color-primary)] [--button-color:var(--qc-color-primary-content)] [--button-border-color:var(--qc-color-primary)] [--button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
             </template>
+            <template type="if" if="{{ activeItem.optimal }}">
+              <span class="optimal-badge rounded-full bg-good px-4 py-1.5 text-sm font-semibold text-white" role="status"><i class="bi bi-trophy-fill me-1.5"></i>Helemaal goed: het maximum is behaald</span>
+            </template>
+            <span class="text-sm font-bold text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.sessionControl.maxAttempts > 0 ? activeItem.sessionControl.maxAttempts : '∞' }}</span>
             <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.optimal && !activeItem.done }}">
               <span class="rounded-full bg-warn/25 px-3 py-1 text-sm font-semibold"><i class="bi bi-arrow-repeat me-1"></i>Probeer opnieuw</span>
             </template>
@@ -183,13 +187,13 @@
             <ol class="flex max-w-full items-center gap-1.5 overflow-x-auto py-1">
               <template type="repeat" repeat="{{ activeTestpart.items }}">
                 <!-- The question after this one, once Volgende is allowed: a dot you can press, as an outlined circle -->
-                <template type="if" if="{{ activeItem.done && item.index == activeItem.index + 1 }}">
+                <template type="if" if="{{ (activeItem.done || activeItem.optimal) && item.index == activeItem.index + 1 }}">
                   <li>
                     <test-item-link item-id="{{ item.instance }}" title="Volgende vraag"
                       class="[--button-border-radius:9999px] [--button-border-color:var(--qc-color-base-content)] [--button-padding-inline:0] w-9 text-sm font-black">{{ item.index }}</test-item-link>
                   </li>
                 </template>
-                <template type="if" if="{{ !(activeItem.done && item.index == activeItem.index + 1) }}">
+                <template type="if" if="{{ !((activeItem.done || activeItem.optimal) && item.index == activeItem.index + 1) }}">
                   <li title="{{ item.title }}" class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-black {{ item.done ? (item.maxScore == null ? 'bg-line text-ink/50' : item.optimal ? 'bg-good text-white' : 'bg-bad text-white') : item.active ? 'bg-brand text-on-brand ring-4 ring-brand/25' : 'bg-line text-ink/50' }}">{{ item.done ? (item.maxScore == null ? '•' : item.optimal ? '✓' : '✕') : item.index }}</li>
                 </template>
               </template>
@@ -262,6 +266,7 @@
             <li class="py-2"><code class="text-xs font-semibold">qc-item-feedback-show</code><span class="block text-xs opacity-70">preventDefault: de feedback per keuze als eigen geanimeerde kopie</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-end-attempt</code><span class="block text-xs opacity-70">de request, in de capture-fase: haalt de kopieën weg voor de nieuwe feedback</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-loaded</code><span class="block text-xs opacity-70">de instellingen onder "Wat staat er nu aan?"</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-stamp-context-updated, item(id).disabled</code><span class="block text-xs opacity-70">zet de vraag op slot zodra het maximum behaald is (optimal)</span></li>
           </ul>
           </section>
           <section>
@@ -273,6 +278,12 @@
             <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
             <li class="py-2"><code class="text-xs font-semibold">categories.some(…)</code><span class="block text-xs opacity-70">laat de info-pagina’s (dep-informational, unscored) buiten de telling</span></li>
             <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">Afwijkingen</h3>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">optimal, item.disabled</code><span class="block text-xs opacity-70">is het maximum behaald, dan verdwijnt Nakijken en gaat de vraag op slot, ook als er nog pogingen over zijn. QTI sluit een vraag alleen als de pogingen op zijn; in het pakket kan dit alleen met adaptieve vragen (completionStatus). Zonder slot zou een andere keuze na het goede antwoord alsnog kunnen meetellen.</span></li>
           </ul>
           </section>
           <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/formatief/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>

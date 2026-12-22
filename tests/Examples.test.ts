@@ -107,6 +107,9 @@ test('rekenen: a wrong sum gets a tip, the right one is scored', async () => {
   await check()
   await until(() => variable('FEEDBACK') === 'GOED', 'the right answer is not recognised')
   expect(Number(variable('SCORE'))).toBe(1)
+  await until(() => doc.querySelector('.optimal-badge'), 'nothing says the maximum is reached')
+  expect(doc.querySelector('test-end-attempt')).toBeNull()
+  await until(() => (item() as HTMLElement & { disabled?: boolean }).disabled, 'the question is not locked')
 })
 
 test('examen: three opgaven, handing in shows the overview', async () => {
@@ -272,4 +275,56 @@ test.each(['formatief', 'minimal'])('%s: the werkwoordspelling test holds Nakijk
   check()!.click()
   await settle(() => expect(attempts()).toBe(1))
   expect(item()!.disabled, 'one attempt is left').not.toBe(true)
+})
+
+/** The maximum reached: a badge instead of Nakijken and a locked question, so a later choice cannot lower the score. */
+test('formatief: the right answer shows that the maximum is reached and locks the question', async () => {
+  const { doc } = await openPage('examples/formatief/index.html')
+  type Item = HTMLElement & { disabled: boolean; identifier: string; variables: { identifier: string; value: unknown }[] }
+  const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  const value = (id: string) => Number(item()!.variables.find(v => v.identifier === id)?.value)
+  const choice = (id: string) => item()!.querySelector<HTMLElement>(`qti-simple-choice[identifier="${id}"]`)!
+  const button = () => doc.querySelector<HTMLElement>('test-end-attempt')
+  const badge = () => doc.querySelector('.optimal-badge')
+  const check = async () => {
+    await until(() => button()?.hasAttribute('disabled') === false, 'Nakijken stays held')
+    await pause()
+    button()!.click()
+  }
+
+  // wrong first: Nakijken stays, for the second attempt
+  await until(() => item()?.variables, 'no item')
+  choice('A').click()
+  await check()
+  await settle(() => expect(value('numAttempts')).toBe(1))
+  expect(button()).not.toBeNull()
+  expect(badge()).toBeNull()
+  expect(item()!.disabled).not.toBe(true)
+
+  // a fresh start, right straight away: one attempt is left, but there is nothing to improve
+  closeFrame()
+  const again = await openPage('examples/formatief/index.html')
+  const doc2 = again.doc
+  const item2 = () => doc2.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  await until(() => item2()?.variables, 'no item')
+  item2()!.querySelector<HTMLElement>('qti-simple-choice[identifier="C"]')!.click()
+  await until(() => doc2.querySelector('test-end-attempt')?.hasAttribute('disabled') === false, 'Nakijken stays held')
+  await pause()
+  doc2.querySelector<HTMLElement>('test-end-attempt')!.click()
+  await until(() => doc2.querySelector('.optimal-badge'), 'nothing says the maximum is reached')
+  expect(doc2.querySelector('.optimal-badge')!.textContent).toContain('het maximum is behaald')
+  expect(doc2.querySelector('test-end-attempt')).toBeNull()
+  await until(() => item2()!.disabled, 'the question is not locked')
+
+  // another choice is refused, and Volgende keeps the score; the next question is open
+  item2()!.querySelector<HTMLElement>('qti-simple-choice[identifier="A"]')!.click()
+  await pause()
+  doc2.querySelector<HTMLElement>('test-next')!.click()
+  await until(() => item2()?.identifier === 'ITEM002' && item2()!.variables, 'Volgende did not go on')
+  const state = (doc2.querySelector('qti-test') as unknown as { state: { test: { items: { identifier: string; variables: { identifier: string; value: unknown }[] }[] } } }).state
+  const saved = state.test.items.find(i => i.identifier === 'PERSOONSVORM')!.variables
+  expect(Number(saved.find(v => v.identifier === 'SCORE')!.value)).toBe(1)
+  expect(saved.find(v => v.identifier === 'RESPONSE')!.value).toBe('C')
+  expect(item2()!.disabled).not.toBe(true)
+  await until(() => doc2.querySelector('test-end-attempt'), 'no Nakijken on the next question')
 })

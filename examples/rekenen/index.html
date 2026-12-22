@@ -67,6 +67,7 @@
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - scoring: Nakijken (test-end-attempt) scores an item; the dialog shows an overview
+    //  - the maximum reached: the badge instead of Nakijken, and the question locked
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that item
     const test = document.querySelector("qti-test"), KEY = "rekenen";
@@ -75,6 +76,12 @@
     // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position (a linear part ignores it)
     if (location.hash) test.startAt = location.hash.slice(2);
     test.addEventListener("qc-test-navigated", (e) => history.replaceState(null, "", `#/${e.detail.id}`));
+    // The most a question can give is reached (the stamp's `optimal`): nothing to improve, so the question locks. Left open, another choice
+    // and then Volgende would end one more attempt, and the score would drop unseen. QTI has no such stop for these items (see Afwijkingen).
+    test.addEventListener("qc-stamp-context-updated", ({ detail: { activeItem } }) => {
+      const item = activeItem.optimal && test.item(activeItem.instance);
+      if (item) item.disabled = true;
+    });
   </script>
 </head>
 
@@ -126,9 +133,14 @@
       <test-stamp class="block">
         <template>
           <div class="flex flex-wrap items-center gap-3 px-1">
-            <test-end-attempt class="[--button-background-color:var(--qc-color-primary)] [--button-color:var(--qc-color-primary-content)] [--button-border-color:var(--qc-color-primary)] [--button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
+            <!-- Once the maximum is reached there is nothing left to check: the badge takes the place of the button -->
+            <template type="if" if="{{ !activeItem.optimal }}">
+              <test-end-attempt class="[--button-background-color:var(--qc-color-primary)] [--button-color:var(--qc-color-primary-content)] [--button-border-color:var(--qc-color-primary)] [--button-hover-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_12%)] [--button-active-background-color:color-mix(in_oklab,var(--qc-color-primary),var(--qc-color-primary-content)_24%)]">Nakijken</test-end-attempt>
+            </template>
+            <template type="if" if="{{ activeItem.optimal }}">
+              <span class="optimal-badge rounded-full bg-good px-4 py-1.5 text-sm font-semibold text-white" role="status"><i class="bi bi-trophy-fill me-1.5"></i>Helemaal goed: het maximum is behaald</span>
+            </template>
             <span class="text-sm text-ink/60">Poging {{ activeItem.numAttempts }} van {{ activeItem.sessionControl.maxAttempts }}</span>
-            <template type="if" if="{{ activeItem.numAttempts > 0 && activeItem.optimal }}"><span class="rounded-full bg-good/15 px-3 py-1 text-sm font-semibold text-good">Goed gerekend</span></template>
             <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.optimal && !activeItem.done }}"><span class="rounded-full bg-warn/25 px-3 py-1 text-sm font-semibold">Reken nog eens na</span></template>
             <test-next class="ml-auto">Volgende</test-next>
           </div>
@@ -205,6 +217,7 @@
             <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij</span></li>
             <li class="py-2"><code class="text-xs font-semibold">qc-test-loaded</code><span class="block text-xs opacity-70">de instellingen onder "Wat staat er nu aan?"</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-stamp-context-updated, item(id).disabled</code><span class="block text-xs opacity-70">zet de vraag op slot zodra het maximum behaald is (optimal)</span></li>
           </ul>
           </section>
           <section>
@@ -214,6 +227,12 @@
             <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: de tellers en totalen in het Overzicht (beantwoord, goed, punten)</span></li>
             <li class="py-2"><code class="text-xs font-semibold">categories.some(…)</code><span class="block text-xs opacity-70">laat de info-pagina’s (dep-informational, unscored) buiten de telling</span></li>
             <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
+          </ul>
+          </section>
+          <section>
+          <h3 class="font-semibold">Afwijkingen</h3>
+          <ul class="divide-y divide-line text-sm">
+            <li class="py-2"><code class="text-xs font-semibold">optimal, item.disabled</code><span class="block text-xs opacity-70">is het maximum behaald, dan verdwijnt Nakijken en gaat de vraag op slot, ook als er nog pogingen over zijn. QTI sluit een vraag alleen als de pogingen op zijn; in het pakket kan dit alleen met adaptieve vragen (completionStatus). Zonder slot zou een andere keuze na het goede antwoord alsnog kunnen meetellen.</span></li>
           </ul>
           </section>
           <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/rekenen/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
