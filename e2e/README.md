@@ -33,7 +33,7 @@ The screenshots in both pages' `AFWIJKINGEN.md` (`examples/wikiwijs-*/verschille
 | Toets: nothing else opens until it is graded and handed in again | stamp marker and CSS; page script `item.data.finished` | `buttons`, `list` |
 | Answer model | `view="scorer"` on `<qti-test>` | `answerModel` |
 | Marks and the right answer | corrections package: `showCandidateCorrection`, scorer view, `correctResponseMode: 'full'` | `marks`, `answerKey` |
-| Review is locked | page script: `disabled` on the item (qti-components has no way to close a part yet, Q-60) | `locked` |
+| Review is locked | toets: QTI, handing in the simultaneous part closes its items; oefentoets: page script, `disabled` on the item (qti-components cannot close an individual part yet, Q-60) | `locked` |
 | Result: percentage and points | stamp: `reduce` over `score` and `maxScore` | `result` |
 
 ## Not compared
