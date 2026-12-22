@@ -20,13 +20,15 @@ The player holds no opinion of its own: all behaviour comes from the QTI package
 | `examenkompas`   | `examples/examenkompas`       | `public/examenkompas` | examenkompas        | Examenkompas (aardrijkskunde BB 2023, half the questions): one question at a time, Nakijken (scorer view + Punten for the open questions), a toolbar of plugins (bookmark, zoom, character sheet), host data per question (`itemData`: name, domain, points) |
 | `wikiwijs-formative` | `examples/wikiwijs-formative` | `public/wikiwijs`     | wikiwijs            | The Wikiwijs Toetsen oefentoets (Kennisnet Demonstratietoets, CC BY-SA 4.0, 17 question types): Start, one question per card with Nakijken and an alert (goed / nog niet helemaal / niet goed), unlimited attempts, Volgende only after a check, the question list with ○ ✕ ✓ beside it or as a dropdown, Resultaat |
 | `wikiwijs-summative` | `examples/wikiwijs-summative` | `public/wikiwijs`     | wikiwijs            | The Wikiwijs Toetsen toets, on the same package: the page makes the part `simultaneous` with `max-attempts="1"`; no feedback until Toets inleveren (`test-submit`), then the candidate grades the open question, Resultaat and the review with marks and the answer key |
-| `minimal`        | `examples/minimal`            | any of the above      | none (no item.css)  | The smallest player: `qti-test` with `test-prev`, `test-end-attempt`, `test-next`, `test-submit`, without any theme CSS (not even `item.css`), Tailwind for the layout only and no script of its own; a `<select>` switches between every package here, and a plain button switches light/dark (`color-scheme`) |
+| `minimal`        | `examples/minimal`            | any of the above      | none (no item.css)  | The smallest player: `qti-test` with `test-prev`, `test-end-attempt`, `test-next`, `test-submit`, without any theme CSS (not even `item.css`), Tailwind for the layout only and one line of script (`configurePci`, for a PCI in a package); a `<select>` switches between every package here, and a plain button switches light/dark (`color-scheme`) |
 
 `index.html` is only the shell: the toolbar and an iframe. `#/<example>/<item>` deep-links to an item, e.g. `#/formatief/KOFSCHIP`.
 
 ### One file per example
 
 Each `examples/<id>/index.html` is self-contained: the theme (a `<style>` with the `--qc-*` tokens), the `<qti-test>` template, and a two-line script. There is nothing shared to import, so an example can be copied out as it is; only the `PACKAGE` constant in its script points at the QTI package (`public/<id>/`).
+
+The two Wikiwijs examples are the exception: their folder holds `index.html` (markup and behaviour), `style.css` (the look) and `transform.js` (only the preparation of the QTI as it loads). Copy the whole folder.
 
 Adding an example: a QTI package in `public/<id>/` (then `pnpm packages`), a copy of the closest example page, and a line in the `examples` list of the shell (`index.html`).
 

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<qti-assessment-item xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                     xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0"
+                     xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+                     identifier="matrix"
+                     title="Matrixvraag"
+                     time-dependent="false">
+    <qti-response-declaration identifier="RESPONSE" base-type="directedPair" cardinality="multiple">
+        <qti-correct-response>
+            <qti-value>evenaar juist</qti-value>
+            <qti-value>helium juist</qti-value>
+            <qti-value>pluto onjuist</qti-value>
+        </qti-correct-response>
+        <qti-mapping default-value="0">
+            <qti-map-entry map-key="evenaar juist" mapped-value="1"/>
+            <qti-map-entry map-key="helium juist" mapped-value="1"/>
+            <qti-map-entry map-key="pluto onjuist" mapped-value="1"/>
+        </qti-mapping>
+    </qti-response-declaration>
+
+    <qti-outcome-declaration identifier="SCORE" base-type="float" cardinality="single" normal-minimum="0" normal-maximum="1">
+        <qti-default-value>
+            <qti-value>0</qti-value>
+        </qti-default-value>
+    </qti-outcome-declaration>
+    <qti-outcome-declaration identifier="MAXSCORE" base-type="float" cardinality="single">
+        <qti-default-value>
+            <qti-value>3</qti-value>
+        </qti-default-value>
+    </qti-outcome-declaration>
+    <qti-outcome-declaration identifier="FEEDBACK" base-type="identifier" cardinality="single"/>
+
+    <qti-item-body>
+        <div class="qti-layout-row">
+            <div class="qti-layout-col10">
+                <p>Geef voor elk van de onderstaande stellingen aan of ze juist of onjuist zijn.</p>
+                <qti-match-interaction response-identifier="RESPONSE" max-associations="0" class="qti-match-tabular">
+                    <qti-simple-match-set>
+                        <qti-simple-associable-choice identifier="evenaar" match-max="1">De evenaar loopt door drie continenten</qti-simple-associable-choice>
+                        <qti-simple-associable-choice identifier="helium" match-max="1">Helium is lichter dan lucht</qti-simple-associable-choice>
+                        <qti-simple-associable-choice identifier="pluto" match-max="1">Pluto wordt officieel beschouwd als een planeet</qti-simple-associable-choice>
+                    </qti-simple-match-set>
+                    <qti-simple-match-set>
+                        <qti-simple-associable-choice identifier="juist" match-max="3">Juist</qti-simple-associable-choice>
+                        <qti-simple-associable-choice identifier="onjuist" match-max="3">Onjuist</qti-simple-associable-choice>
+                    </qti-simple-match-set>
+                </qti-match-interaction>
+            </div>
+            <div class="qti-layout-col2">
+                <img src="resources/question-marks.png" alt="Vragen" width="130" />
+            </div>
+        </div>
+
+        <qti-rubric-block view="scorer" use="scoring">
+            <qti-content-body>
+                <table>
+                    <thead>
+                    <tr><th>Stelling</th><th>Antwoord</th><th>Toelichting</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr><td>Evenaar door drie continenten</td><td>Juist</td><td>Zuid-Amerika, Afrika, Azië</td></tr>
+                    <tr><td>Helium is lichter dan lucht</td><td>Juist</td><td>Helium heeft een lagere dichtheid dan lucht</td></tr>
+                    <tr><td>Pluto officieel planeet</td><td>Onjuist</td><td>Pluto is sinds 2006 geclassificeerd als dwergplaneet</td></tr>
+                    </tbody>
+                </table>
+            </qti-content-body>
+        </qti-rubric-block>
+
+        <qti-feedback-block outcome-identifier="FEEDBACK" identifier="GOED" show-hide="show" class="qti-feedback-correct">
+            <qti-content-body>
+                <p>Goed!</p>
+            </qti-content-body>
+        </qti-feedback-block>
+        <qti-feedback-block outcome-identifier="FEEDBACK" identifier="DEELS" show-hide="show" class="qti-feedback-hint">
+            <qti-content-body>
+                <p>Deels goed: niet alle antwoorden kloppen.</p>
+            </qti-content-body>
+        </qti-feedback-block>
+        <qti-feedback-block outcome-identifier="FEEDBACK" identifier="FOUT" show-hide="show" class="qti-feedback-incorrect">
+            <qti-content-body>
+                <p>Niet goed.</p>
+            </qti-content-body>
+        </qti-feedback-block>
+    </qti-item-body>
+
+    <qti-response-processing>
+        <qti-set-outcome-value identifier="SCORE">
+            <qti-map-response identifier="RESPONSE"/>
+        </qti-set-outcome-value>
+        <qti-response-condition>
+            <qti-response-if>
+                <qti-gte>
+                    <qti-variable identifier="SCORE"/>
+                    <qti-variable identifier="MAXSCORE"/>
+                </qti-gte>
+                <qti-set-outcome-value identifier="FEEDBACK">
+                    <qti-base-value base-type="identifier">GOED</qti-base-value>
+                </qti-set-outcome-value>
+            </qti-response-if>
+            <qti-response-else-if>
+                <qti-gt>
+                    <qti-variable identifier="SCORE"/>
+                    <qti-base-value base-type="float">0</qti-base-value>
+                </qti-gt>
+                <qti-set-outcome-value identifier="FEEDBACK">
+                    <qti-base-value base-type="identifier">DEELS</qti-base-value>
+                </qti-set-outcome-value>
+            </qti-response-else-if>
+            <qti-response-else>
+                <qti-set-outcome-value identifier="FEEDBACK">
+                    <qti-base-value base-type="identifier">FOUT</qti-base-value>
+                </qti-set-outcome-value>
+            </qti-response-else>
+        </qti-response-condition>
+    </qti-response-processing>
+</qti-assessment-item>

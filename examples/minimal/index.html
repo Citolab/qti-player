@@ -10,14 +10,18 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
   <script type="module">
-    import "@citolab/qti-components"; // the test engine and the interactions
+    import "@citolab/qti-components/corrections"; // the test engine and the interactions, with the corrections (for the solution state)
     import "@citolab/qti-components/extended"; // the plugins: here only test-feature-support-check, the banner above the test
+
+    // A PCI in a package finds its module files only once the host has told it where the package is
+    document.querySelector("qti-test").addEventListener("qc-item-transform", ({ detail: { transformer, itemRef, waitUntil } }) =>
+      waitUntil(transformer.configurePci(new URL(".", new URL(itemRef.href, location.href)).pathname, async () => null)));
   </script>
 </head>
 
 <!--
   MINIMAAL: de kleinste speler. Alleen qti-test, test-navigation, test-container en de knoppen test-prev, test-end-attempt,
-  test-next en test-submit, in het standaardthema. Geen script in de pagina; de keuzelijst zet alleen src op qti-test.
+  test-next en test-submit, in het standaardthema. De keuzelijst zet src op qti-test. Het enige script maakt een PCI klaar (configurePci).
   Tailwind doet de indeling, niets meer. De knop Donker zet color-scheme op de pagina; de componenten volgen.
   Boven de toets staat test-feature-support-check: alleen in een browser die tekortschiet, een melding.
 -->
@@ -28,6 +32,12 @@
     <span slot="limited">Deze browser ondersteunt niet alles in deze toets. Sommige onderdelen werken misschien niet zoals bedoeld.</span>
   </test-feature-support-check>
   <qti-test navigate="item" src="../../formatief/AssessmentTest.xml">
+    <!-- Around every question: the question itself, and Nakijken right under it, which ends the attempt of that question -->
+    <template item-ref>
+      {{ xmlDoc }}
+      <test-end-attempt style="margin-block-start: 1.5rem">Nakijken</test-end-attempt>
+    </template>
+
     <!-- A top bar, a scrolling middle, a bottom bar: the bars stay in view, the item scrolls -->
     <test-navigation class="flex h-screen flex-col">
       <header class="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
@@ -41,6 +51,8 @@
             <option value="../../rekenen/AssessmentTest.xml">Rekenen</option>
             <option value="../../examen/depitems/kb-en-25-examenvariant.xml">Examen (Engels kb 2025)</option>
             <option value="../../examenkompas/depitems/bb-ak-23-examenvariant.xml">Examenkompas (aardrijkskunde bb 2023)</option>
+            <option value="../../sessie/formative.xml">Itemsessie: formatief (per vraag nakijken, één poging)</option>
+            <option value="../../sessie/summative.xml">Itemsessie: summatief (in één keer inleveren)</option>
             <option value="../../wikiwijs/AssessmentTest.xml">Wikiwijs (Kennisnet Demonstratietoets)</option>
           </select>
         </label>
@@ -48,7 +60,6 @@
           <button class="flex cursor-pointer items-center gap-1.5 rounded-full border border-current/30 py-1 pl-1.5 pr-3 text-sm font-semibold" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><span aria-hidden="true" class="grid size-5 place-items-center rounded-full border border-current text-xs">?</span>Over dit voorbeeld</button>
           <!-- Light or dark: color-scheme on the page, which qti-test inherits (host API: color-scheme on qti-test); not kept in the state -->
           <button class="cursor-pointer rounded border border-current/30 px-3 py-1.5" aria-pressed="false" onclick="const dark = this.getAttribute('aria-pressed') != 'true'; document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; this.setAttribute('aria-pressed', dark); this.textContent = dark ? 'Licht' : 'Donker'">Donker</button>
-          <test-submit>Inleveren</test-submit>
         </div>
       </header>
 
@@ -57,10 +68,10 @@
       </main>
 
       <footer class="flex items-center justify-between gap-2 px-4 py-3">
-        <test-end-attempt>Nakijken</test-end-attempt>
+        <test-prev>Vorige</test-prev>
         <div class="flex gap-2">
-          <test-prev>Vorige</test-prev>
           <test-next>Volgende</test-next>
+          <test-submit>Inleveren</test-submit>
         </div>
       </footer>
     </test-navigation>
@@ -71,13 +82,15 @@
     <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
       <div>
         <h2 class="text-xl font-bold">Wat laat dit voorbeeld zien?</h2>
-        <p class="text-sm opacity-60">De kleinste speler, zonder thema en zonder eigen script. De waarden gelden voor de formatieve toets, die standaard opent; een ander pakket brengt zijn eigen.</p>
+        <p class="text-sm opacity-60">De kleinste speler, zonder thema en met één regel eigen script. De waarden gelden voor de formatieve toets, die standaard opent; een ander pakket brengt zijn eigen.</p>
       </div>
           <section>
           <h3 class="font-semibold">Hooks</h3>
           <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
           <ul class="divide-y divide-current/15 text-sm">
             <li class="py-2"><code class="text-xs font-semibold">src</code><span class="block text-xs opacity-70">de keuzelijst zet src op qti-test: een ander pakket</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">&lt;template item-ref&gt;</code><span class="block text-xs opacity-70">Nakijken direct onder elke vraag</span></li>
+            <li class="py-2"><code class="text-xs font-semibold">qc-item-transform</code><span class="block text-xs opacity-70">configurePci: een PCI in een pakket vindt zijn bestanden pas als de host zegt waar het pakket staat</span></li>
             <li class="py-2"><code class="text-xs font-semibold">color-scheme</code><span class="block text-xs opacity-70">de knop Donker zet color-scheme op de pagina; de componenten volgen</span></li>
           </ul>
           </section>

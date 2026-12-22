@@ -13,8 +13,8 @@ importers:
         version: 1.1.6
     devDependencies:
       '@citolab/qti-components':
-        specifier: 10.0.0-next.98
-        version: 10.0.0-next.98
+        specifier: 10.0.0-next.101
+        version: 10.0.0-next.101
       '@testing-library/dom':
         specifier: ^10.4.1
         version: 10.4.1
@@ -51,8 +51,8 @@ packages:
   '@blazediff/core@1.9.1':
     resolution: {integrity: sha512-ehg3jIkYKulZh+8om/O25vkvSsXXwC+skXmyA87FFx6A/45eqOkZsBltMw/TVteb0mloiGT8oGRTcjRAz66zaA==}
 
-  '@citolab/qti-components@10.0.0-next.98':
-    resolution: {integrity: sha512-ejwM0ApCqRHXASRYioFnTILWT3/sJsjd7uf6ftqOPxTrFAHvUKaT4h2l1h7l22nNt0Kd56i8zwQEJjAumiwOMQ==}
+  '@citolab/qti-components@10.0.0-next.101':
+    resolution: {integrity: sha512-zD40IyQnHC/vNFNnGyH9U26UuXC2ImOZ7dJnw4Ll6q52GrfAVRSiPmuUBezMd8Ki821HZ8hJQieVI1lbB2tJKQ==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -727,7 +727,7 @@ snapshots:
 
   '@blazediff/core@1.9.1': {}
 
-  '@citolab/qti-components@10.0.0-next.98':
+  '@citolab/qti-components@10.0.0-next.101':
     dependencies:
       '@heximal/templates': 0.1.5
       '@lit/context': 1.1.6

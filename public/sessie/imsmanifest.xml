@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0p1_v1p0.xsd https://purl.imsglobal.org/spec/md/v1p3/schema/xsd/imsmd_loose_v1p3p2.xsd http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqtiv3p0_imscpv1p2_v1p0.xsd" identifier="sessie">
+  <metadata>
+    <schema>QTI Package</schema>
+    <schemaversion>3.0.1</schemaversion>
+  </metadata>
+  <!-- Seven questions come from the Kennisnet Demonstratietoets (public/wikiwijs), CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Changed: external-scored="human" on the open question, max-associations="0" on the matrix, two images left out, feedback after an attempt on every question; "keuze" and "teller" are ours. -->
+  <organizations/>
+  <resources>
+    <resource identifier="test-formative" type="imsqti_test_xmlv3p0" href="formative.xml">
+      <file href="formative.xml"/>
+      <dependency identifierref="keuze"/>
+      <dependency identifierref="dropdown"/>
+      <dependency identifierref="tekst"/>
+      <dependency identifierref="matrix"/>
+      <dependency identifierref="gatentekst"/>
+      <dependency identifierref="volgorde"/>
+      <dependency identifierref="punt"/>
+      <dependency identifierref="open"/>
+      <dependency identifierref="teller"/>
+    </resource>
+    <resource identifier="test-summative" type="imsqti_test_xmlv3p0" href="summative.xml">
+      <file href="summative.xml"/>
+      <dependency identifierref="keuze"/>
+      <dependency identifierref="dropdown"/>
+      <dependency identifierref="tekst"/>
+      <dependency identifierref="matrix"/>
+      <dependency identifierref="gatentekst"/>
+      <dependency identifierref="volgorde"/>
+      <dependency identifierref="punt"/>
+      <dependency identifierref="open"/>
+      <dependency identifierref="teller"/>
+    </resource>
+    <resource identifier="keuze" type="imsqti_item_xmlv3p0" href="keuze.xml">
+      <file href="keuze.xml"/>
+    </resource>
+    <resource identifier="dropdown" type="imsqti_item_xmlv3p0" href="dropdown.xml">
+      <file href="dropdown.xml"/>
+    </resource>
+    <resource identifier="tekst" type="imsqti_item_xmlv3p0" href="tekst.xml">
+      <file href="tekst.xml"/>
+    </resource>
+    <resource identifier="matrix" type="imsqti_item_xmlv3p0" href="matrix.xml">
+      <file href="matrix.xml"/>
+      <file href="resources/question-marks.png"/>
+    </resource>
+    <resource identifier="gatentekst" type="imsqti_item_xmlv3p0" href="gatentekst.xml">
+      <file href="gatentekst.xml"/>
+      <file href="resources/chemistry.png"/>
+    </resource>
+    <resource identifier="volgorde" type="imsqti_item_xmlv3p0" href="volgorde.xml">
+      <file href="volgorde.xml"/>
+    </resource>
+    <resource identifier="punt" type="imsqti_item_xmlv3p0" href="punt.xml">
+      <file href="punt.xml"/>
+      <file href="resources/europe.svg"/>
+    </resource>
+    <resource identifier="open" type="imsqti_item_xmlv3p0" href="open.xml">
+      <file href="open.xml"/>
+      <file href="resources/solarpark-wind-park.jpg"/>
+    </resource>
+    <resource identifier="teller" type="imsqti_item_xmlv3p0" href="teller.xml">
+      <file href="teller.xml"/>
+      <file href="modules/teller.js"/>
+    </resource>
+  </resources>
+</manifest>

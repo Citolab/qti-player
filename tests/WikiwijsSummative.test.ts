@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
+import { closeFrame, holdNavigated, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The wikiwijs-summative example: the toets of Wikiwijs Toetsen on the same Kennisnet Demonstratietoets as the oefentoets, driven
@@ -73,7 +73,7 @@ async function reload() {
 const choice = (id: string) => `qti-simple-choice[identifier="${id}"]`
 
 /** Starten, a wrong answer on ITEM001, an answer on the open question ITEM005, then the last question and Toets inleveren. */
-async function takeAndHandIn(t: ReturnType<typeof parts>) {
+async function takeAndHandIn(t: ReturnType<typeof parts>, beforeHandIn?: () => void) {
   await t.click(await until(() => t.doc.querySelector<HTMLElement>('test-item-link.primary'), 'no Starten'))
   await until(() => t.view() === 'item' && t.current() === 'ITEM001', 'Starten opened no question')
   // Wikiwijs's list rule: a question opens only once it was reached (QTI's completionStatus leaves not_attempted when it is shown)
@@ -94,7 +94,7 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
     await t.click(t.doc.querySelector<HTMLElement>('test-next')!)
     await until(() => t.current() === id && t.item()?.getAttribute('identifier') === id, `Volgende did not reach ${id}`)
   }
-  expect(t.link('ITEM002').hasAttribute('disabled'), 'reached: it opens from the list').toBe(false)
+  await settle(() => expect(t.link('ITEM002').hasAttribute('disabled'), 'reached: it opens from the list').toBe(false))
   // The list says passed (●) or not, never right or wrong
   expect(t.icon('ITEM001')).toContain('bi-circle-fill')
   expect(t.icon('ITEM005')).not.toContain('fill')
@@ -113,6 +113,7 @@ async function takeAndHandIn(t: ReturnType<typeof parts>) {
   await t.click(handIn)
   const dialog = t.doc.querySelector<HTMLDialogElement>('#hand-in')!
   expect(dialog.open).toBe(true)
+  beforeHandIn?.()
   await t.click(dialog.querySelector<HTMLElement>('test-submit')!)
   await until(() => !dialog.open, 'the dialog stayed open')
 }
@@ -166,4 +167,13 @@ test('wikiwijs toets: Resultaat counts the held scores; a wrong question shows l
   await settle(() => expect(again.item()!.disabled, 'still locked after a reload').toBe(true))
   await settle(() => expect(again.marked(choice('choice1'), 'incorrect')).toBe(true))
   expect(again.button('Toets inleveren'), 'no Toets inleveren once finished').toBeUndefined()
+})
+
+test('wikiwijs toets: a grade given before qc-test-navigated goes to the open question, not to the one before it', async () => {
+  const t = await openToets()
+  await takeAndHandIn(t, () => holdNavigated(t.win, 'ITEM005'))
+  await until(() => t.current() === 'ITEM005' && t.item()?.getAttribute('identifier') === 'ITEM005', 'hand-in did not open the open question')
+  await t.click(await t.grade('Helemaal juist'))
+  await settle(() => expect(t.marked('qti-extended-text-interaction', 'correct')).toBe(true))
+  await settle(() => expect(t.button('Toets inleveren')!.disabled).toBe(false))
 })

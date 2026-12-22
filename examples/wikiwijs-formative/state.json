@@ -1,0 +1,636 @@
+{
+  "state": {
+    "version": 1,
+    "test": {
+      "items": [
+        {
+          "identifier": "ITEM001",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "choice1"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "0"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM002",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "choice1"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM003",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "refractie"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM004",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "44"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM005",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "Zon en wind vullen elkaar aan."
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "0.5"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM006",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "choice_hoger"
+            },
+            {
+              "identifier": "RESPONSE2",
+              "type": "response",
+              "value": "choice2_hoger"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM007",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "left_vermogen right_watt",
+                "left_druk right_pascal",
+                "left_frequentie right_hertz"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "3"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM008",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "left_harari right_sapiens",
+                "left_diamond right_ggs",
+                "left_arendt right_thc"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "3"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM009",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "enzym biologie",
+                "mitochondrion biologie",
+                "isotoop scheikunde",
+                "katalysator scheikunde",
+                "molmassa scheikunde"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "5"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM017",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "left_auto right_brandstof",
+                "left_trein right_elektriciteit",
+                "left_fiets right_spierkracht"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "3"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM010",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "evenaar juist",
+                "helium juist",
+                "pluto onjuist"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "3"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM011",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE1",
+              "type": "response",
+              "value": "ht_door"
+            },
+            {
+              "identifier": "RESPONSE2",
+              "type": "response",
+              "value": "ht_analyse"
+            },
+            {
+              "identifier": "RESPONSE3",
+              "type": "response",
+              "value": "ht_flexibiliteit"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "3"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM012",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "ht_onderzocht",
+                "ht_verving"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "2"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM013",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "step_data",
+                "step_hypothese",
+                "step_conclusies"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "0"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ],
+          "state": {
+            "RESPONSE": null
+          }
+        },
+        {
+          "identifier": "ITEM014",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "num_1",
+                "num_sqrt2",
+                "num_pi"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ],
+          "state": {
+            "RESPONSE": null
+          }
+        },
+        {
+          "identifier": "ITEM015",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "ht_zuur gap_low",
+                "ht_basisch gap_high"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "2"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM016",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "completed"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "1"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": [
+                "300 200"
+              ]
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "0"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "identifier": "ITEM018",
+          "variables": [
+            {
+              "identifier": "completionStatus",
+              "type": "outcome",
+              "value": "unknown"
+            },
+            {
+              "identifier": "numAttempts",
+              "type": "response",
+              "value": "0"
+            },
+            {
+              "identifier": "RESPONSE",
+              "type": "response",
+              "value": "choice3"
+            },
+            {
+              "identifier": "SCORE",
+              "type": "outcome",
+              "value": "0"
+            },
+            {
+              "identifier": "MAXSCORE",
+              "type": "outcome",
+              "value": "1"
+            },
+            {
+              "identifier": "FEEDBACK",
+              "type": "outcome",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "outcomes": []
+    },
+    "session": {
+      "navPartId": "PART001",
+      "navSectionId": "SECTION001",
+      "navItemRefId": "ITEM018",
+      "seed": "../../wikiwijs-modal/AssessmentTest.xml"
+    }
+  },
+  "page": {
+    "page": {
+      "dirty": [
+        "ITEM018"
+      ],
+      "graded": [
+        "ITEM005"
+      ],
+      "human": [
+        "ITEM005"
+      ],
+      "review": false
+    }
+  }
+}

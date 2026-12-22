@@ -1,0 +1,110 @@
+{
+  "ITEM001": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM002": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM003": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM004": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM005": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM006": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "2"
+    }
+  ],
+  "ITEM007": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM008": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM009": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "5"
+    }
+  ],
+  "ITEM017": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM010": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM011": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "ITEM012": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "2"
+    }
+  ],
+  "ITEM013": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM014": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM015": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "2"
+    }
+  ],
+  "ITEM016": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "ITEM018": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ]
+}

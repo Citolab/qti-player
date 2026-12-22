@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0p1_v1p0.xsd"
+  identifier="teller" title="Teller (portable custom interaction)" adaptive="false" time-dependent="false" xml:lang="nl">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="integer">
+    <qti-correct-response>
+      <qti-value>6</qti-value>
+    </qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-minimum="0" normal-maximum="1">
+    <qti-default-value>
+      <qti-value>0</qti-value>
+    </qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float">
+    <qti-default-value>
+      <qti-value>1</qti-value>
+    </qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="FEEDBACK" base-type="identifier" cardinality="single"/>
+
+  <qti-item-body>
+    <p>Hoeveel hoeken heeft een zeshoek? Tel met de knoppen.</p>
+    <qti-portable-custom-interaction response-identifier="RESPONSE" module="teller"
+      custom-interaction-type-identifier="urn:citolab:pci:teller">
+      <qti-interaction-modules>
+        <qti-interaction-module id="teller" primary-path="modules/teller"/>
+      </qti-interaction-modules>
+      <qti-interaction-markup>
+        <div class="teller"></div>
+      </qti-interaction-markup>
+    </qti-portable-custom-interaction>
+
+    <qti-feedback-block outcome-identifier="FEEDBACK" identifier="GOED" show-hide="show" class="qti-feedback-correct">
+      <qti-content-body>
+        <p>Goed!</p>
+      </qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="FEEDBACK" identifier="FOUT" show-hide="show" class="qti-feedback-incorrect">
+      <qti-content-body>
+        <p>Niet goed.</p>
+      </qti-content-body>
+    </qti-feedback-block>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-match>
+          <qti-variable identifier="RESPONSE"/>
+          <qti-correct identifier="RESPONSE"/>
+        </qti-match>
+        <qti-set-outcome-value identifier="SCORE">
+          <qti-base-value base-type="float">1</qti-base-value>
+        </qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK">
+          <qti-base-value base-type="identifier">GOED</qti-base-value>
+        </qti-set-outcome-value>
+      </qti-response-if>
+      <qti-response-else>
+        <qti-set-outcome-value identifier="FEEDBACK">
+          <qti-base-value base-type="identifier">FOUT</qti-base-value>
+        </qti-set-outcome-value>
+      </qti-response-else>
+    </qti-response-condition>
+  </qti-response-processing>
+</qti-assessment-item>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-test xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0p1_v1p0.xsd"
+  identifier="sessie-formative" title="Itemsessie, formatief">
+  <qti-test-part identifier="part" navigation-mode="nonlinear" submission-mode="individual">
+    <qti-item-session-control max-attempts="1" allow-review="true" show-feedback="true" show-solution="true" validate-responses="true"/>
+    <qti-assessment-section identifier="section" title="Vragen" visible="true">
+      <qti-assessment-item-ref identifier="keuze" href="keuze.xml"/>
+      <qti-assessment-item-ref identifier="dropdown" href="dropdown.xml"/>
+      <qti-assessment-item-ref identifier="tekst" href="tekst.xml"/>
+      <qti-assessment-item-ref identifier="matrix" href="matrix.xml"/>
+      <qti-assessment-item-ref identifier="gatentekst" href="gatentekst.xml"/>
+      <qti-assessment-item-ref identifier="volgorde" href="volgorde.xml"/>
+      <qti-assessment-item-ref identifier="punt" href="punt.xml"/>
+      <qti-assessment-item-ref identifier="open" href="open.xml"/>
+      <qti-assessment-item-ref identifier="teller" href="teller.xml"/>
+    </qti-assessment-section>
+  </qti-test-part>
+</qti-assessment-test>

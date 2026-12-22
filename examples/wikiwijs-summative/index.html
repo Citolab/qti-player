@@ -9,7 +9,8 @@
   <!-- Tailwind with its preflight, as everyone uses it -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-  <!-- The page's tokens as Tailwind colors: bg-surface, text-ink, bg-brand, border-line, rounded-box, ... -->
+  <!-- The page's tokens as Tailwind colors: bg-surface, text-ink, bg-brand, border-line, rounded-box, ...
+       Not in style.css: Tailwind's browser build only reads a <style> in the page. -->
   <style type="text/tailwindcss">
     @theme inline {
       --color-surface: var(--qc-color-base-100);
@@ -30,84 +31,8 @@
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Roboto+Slab:wght@300;400;600&display=swap" rel="stylesheet" />
 
-  <!-- Theme of this example: only the tier-1 tokens of the qti-components theme (qti-theme CONTRACT.md §8), all colours the page uses set explicitly.
-       item.css derives the rest for the items; the Tailwind classes read these same --qc-* tokens, never the --qti-* ones. -->
-  <style>
-    /* Wikiwijs Toetsen: aubergine on lilac, Nunito for the text and Roboto Slab for the headings, soft corners. */
-    html[data-qti-theme="wikiwijs"] {
-      color-scheme: light;
-      --qc-color-primary: #581d70;
-      --qc-color-primary-content: #ffffff;
-      --qc-color-success: #2f8f46;
-      --qc-color-warning: #e3a008;
-      --qc-color-error: #e60000;
-      --qc-color-info: #007ac3;
-      --qc-color-base-100: #ffffff;
-      --qc-color-base-content: #3e144e;
-      --qc-color-border: #9b77a9;
-      --qc-radius-field: 0.3rem;
-      --qc-radius-selector: 0.3rem;
-      --qc-radius-box: 0.5rem;
-      --qc-font-family: "Nunito", system-ui, sans-serif;
-      /* Chips (what you drag): filled aubergine, white text, no edge, a hard lift in the brand colour, as on Wikiwijs (the same tier-1 chip tokens as qti-components' Kennisnet preset) */
-      --qc-color-chip: var(--qc-color-primary);
-      --qc-color-chip-content: var(--qc-color-primary-content);
-      --qc-color-chip-border: transparent;
-      --qc-color-drag-icon: currentColor;
-      --qc-shadow-chip: 0 3px color-mix(in oklab, var(--qc-color-primary) 50%, transparent);
-      --qc-depth: 1;
-    }
-    body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
-
-    /* The floating buttons (Vorige, Volgende): white. The test controls get the same through their --button-* slots (tokens only:
-       the hard shadow below is the page's own buttons'; a control has no token for a shadow). */
-    .floating, test-prev, test-next {
-      --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: #fff; --button-background-color: #fff;
-      --button-color: #3e144e; --button-hover-background-color: #f6f4fb; --button-active-background-color: #edecf6;
-      --button-primary-background-color: #fff; --button-primary-color: #3e144e; --button-primary-hover-background-color: #f6f4fb; --button-primary-active-background-color: #edecf6;
-      --button-padding-inline: 0.75rem; font-weight: 600;
-    }
-    button.floating { box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem; }
-    /* Starten, Toets inleveren: the aubergine button */
-    .primary, test-submit {
-      --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
-      --button-color: #fff; --button-hover-background-color: #4a1860; --button-active-background-color: #3e144e;
-      --button-primary-background-color: var(--qc-color-primary); --button-primary-color: #fff; --button-primary-hover-background-color: #4a1860; --button-primary-active-background-color: #3e144e;
-      --button-padding-inline: 0.75rem; font-weight: 600;
-    }
-    button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; }
-
-    /* The instruction (the test's rubric block): Wikiwijs's blue box, instead of the theme's grey callout */
-    #instructie qti-rubric-block { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1rem; margin: 0; box-shadow: none; }
-    #instructie p { margin: 0.5rem 0; }
-    #instructie .qti-align-center { text-align: center; }
-
-    /* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
-    .nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb;
-      --button-justify-content: flex-start; --button-padding-inline: 1rem; --button-gap: 0; font-family: "Roboto Slab", Georgia, serif; }
-    /* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
-       page keeps which questions were shown (item.data.seen). The stamp sets disabled on the link, which greys it and keeps a
-       click from opening the question. After hand-in every question opens. */
-    html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; background: #edecf6; }
-
-    /* Between hand-in and the result: what is left to do */
-    .alert { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.25rem; background: #edecf6; }
-
-    /* The open question: the candidate grades the answer after hand-in; the chosen grade is pressed */
-    .grade { background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
-    .grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { border-color: var(--qc-color-primary); } .grade[aria-pressed="true"]::before { content: "✓"; margin-right: 0.5rem; }
-
-    /* Markers from the stamp (#state), read with :has():
-       is-last: Volgende makes way for Toets inleveren (before hand-in) or the result (after);
-       grading: handed in, the candidate still grades the open questions: nothing else can be opened until Toets inleveren again. */
-    body:has(.is-last, .grading) test-next, body:has(.first-previous) test-prev { display: none; }
-    body:has(.grading) :is(.nav-row:not(.gradable), .nav-start, test-prev, .first-previous), .finish:disabled, .nav-resultaat:disabled { pointer-events: none; opacity: 0.45; }
-
-    /* Start, a question, or the result: the page starts on Start */
-    html:not([data-started]) .only-started, html[data-started] .only-unstarted { display: none !important; }
-    html:not([data-started]) .nav-row { pointer-events: none; opacity: 0.45; }
-    html:not([data-view="start"]) .only-start, html:not([data-view="item"]) .only-item, html:not([data-view="resultaat"]) .only-resultaat { display: none !important; }
-  </style>
+  <!-- The look of this example: the theme tokens and the page's own styles -->
+  <link href="./style.css" rel="stylesheet" />
 
   <script type="module">
     // The paint of the marks and the answer key is not in the theme: it goes in test-container's <template><style>, before the container renders it
@@ -115,16 +40,18 @@
     document.querySelector("test-container > template").content.querySelector("style").append(correctionsCss);
   </script>
   <script type="module">
+    import "./transform.js"; // prepares the QTI as it loads: the test's settings and the items (qc-test-transform, qc-item-transform)
     import "@citolab/qti-components/corrections"; // registers the components, with the correction variants: the marks and the answer key
     import "@citolab/qti-components/extended"; // the test plugins: test-stamp, item links, scoring, ...
-    import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens set above
+    import "@citolab/qti-components/item.css"; // the item theme: reads the --qc-* tokens of style.css
+    import FILLED from "./state.json"; // a testing aid: the state "Laad ingevulde toets" loads (below)
 
     // This page is the host. The components do the QTI; the host decides:
-    //  - the look: the --qc-* tokens in the <style> above, and the markup around <test-container>
+    //  - the look: the --qc-* tokens in style.css, and the markup around <test-container>
     //  - Start and Resultaat: pages of their own before and after the questions (data-view on <html>); the instruction is the test's own rubric block
     //  - the state: test.state is restored and qc-test-state-changed is saved (here sessionStorage; a real host sends it to its backend)
-    //  - the summative settings: the package is Kennisnet's own, unchanged (the same one the oefentoets plays); the page adds what the toets
-    //    plays with when it loads (below): a simultaneous part, one attempt per question. QTI then holds every score until the part is handed in.
+    //  - the summative settings: the package is Kennisnet's own, unchanged (the same one the oefentoets plays); transform.js adds what the toets
+    //    plays with when it loads: a simultaneous part, one attempt per question. QTI then holds every score until the part is handed in.
     //  - Toets inleveren: test-submit on the last question hands the part in; QTI scores every answer then (simultaneous)
     //  - after hand-in: the scorer view (the answer model of the open question), the open question graded by the candidate, then the result and the review
     // What QTI knows is read in <test-stamp> templates: activeTestpart.submitted, item.valid / isDefaultResponse (answered), score, maxScore; the page's own item.data (graded, seen, human).
@@ -132,53 +59,29 @@
     const test = document.querySelector("qti-test"), KEY = "wikiwijs-summative";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
 
-    // The summative settings, on the original package as it loads (the package itself is linear, without qti-item-session-control):
-    // the part becomes nonlinear (the question list jumps anywhere) and simultaneous (handed in as a whole), one attempt per question.
-    test.addEventListener("qc-test-transform", ({ detail }) => detail.transformer.fn((xml) => {
-      for (const part of xml.querySelectorAll("qti-test-part")) {
-        part.setAttribute("navigation-mode", "nonlinear");
-        part.setAttribute("submission-mode", "simultaneous");
-        part.querySelector(":scope > qti-item-session-control")?.remove();
-        const control = xml.createElementNS(part.namespaceURI, "qti-item-session-control");
-        control.setAttribute("max-attempts", "1");
-        part.prepend(control);
-      }
-    }));
-    // An item with a SCORE but no response processing (the open question) is scored by a person: here the candidate grades it after hand-in.
-    // The page keeps which items those are and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
-    const human = new Set();
+    // A testing aid, not part of the Wikiwijs flow (see AFWIJKINGEN.md): "Laad ingevulde toets" plays the same package with one question
+    // more, ITEM018 with modal feedback (public/wikiwijs-modal), in a state where every question is answered, and opens that last question.
+    // state.json, next to this page, holds the test's state and the page's own keys, made once by answering every question in this page.
+    // Opnieuw goes back to the original package.
+    const WITH_MODAL = "../../wikiwijs-modal/AssessmentTest.xml";
+    if (sessionStorage.getItem(`${KEY}:package`)) test.src = sessionStorage.getItem(`${KEY}:package`);
+    $("#load-filled").addEventListener("click", () => {
+      for (const key of Object.keys(sessionStorage)) if (key === KEY || key.startsWith(`${KEY}:`)) sessionStorage.removeItem(key);
+      sessionStorage.setItem(KEY, JSON.stringify(FILLED.state));
+      for (const [name, value] of Object.entries(FILLED.page)) sessionStorage.setItem(`${KEY}:${name}`, JSON.stringify(value));
+      sessionStorage.setItem(`${KEY}:package`, WITH_MODAL);
+      history.replaceState(null, "", `${location.pathname}#/${FILLED.state.test.items.at(-1).identifier}`);
+      location.reload();
+    });
+
+    // Which questions a person scores (transform.js marks them external-scored="human"): the candidate grades those. The page keeps them
+    // and hands them to the stamp as itemData (item.data.human): the stamp has no field for it.
+    // Kept in sessionStorage with the rest: an item is transformed only once it is on screen, so after a reload the page would not know it.
+    const human = new Set(JSON.parse(sessionStorage.getItem(`${KEY}:human`) ?? "[]"));
     test.addEventListener("qc-item-transform", ({ detail: { transformer, itemRef } }) => transformer.fn((xml) => {
-      if (xml.querySelector("qti-response-processing")) return;
-      xml.querySelector('qti-outcome-declaration[identifier="SCORE"]')?.setAttribute("external-scored", "human");
+      if (!xml.querySelector('qti-outcome-declaration[external-scored="human"]')) return;
       human.add(itemRef.getAttribute("identifier"));
       saveGraded();
-    }));
-    // A deviation (see "Over dit voorbeeld"): the package leaves max-associations out of its match questions. QTI's default is then 1, so a
-    // second pair is not valid, while the questions ask for three or more. 0 is no limit, as Wikiwijs plays them.
-    test.addEventListener("qc-item-transform", ({ detail }) => detail.transformer.fn((xml) => {
-      for (const match of xml.querySelectorAll("qti-match-interaction:not([max-associations])")) match.setAttribute("max-associations", "0");
-    }));
-    // The validation messages in Dutch: the components' own are English ("Please select at least 1 option."). QTI has an attribute
-    // for each (shared vocabulary: data-min-selections-message, data-max-selections-message); the page puts them on every interaction
-    // that asks for a number, with that number in the text, as the item loads. A message the item carries itself is kept.
-    test.addEventListener("qc-item-transform", ({ detail }) => detail.transformer.fn((xml) => {
-      const say = (el, kind, text) => el.hasAttribute(`data-${kind}-selections-message`) || el.setAttribute(`data-${kind}-selections-message`, text);
-      const count = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-      // QTI's defaults: min 0, max 1 (an order interaction's max is all its choices: no message then)
-      const limits = (el, prefix, one, more, verb, maxDefault = 1) => {
-        const min = Number(el.getAttribute(`min-${prefix}`) ?? 0), max = Number(el.getAttribute(`max-${prefix}`) ?? maxDefault);
-        if (min > 0) say(el, "min", `${verb} minstens ${count(min, one, more)}.`);
-        if (max > 0) say(el, "max", `${verb} niet meer dan ${count(max, one, more)}.`);
-      };
-      for (const el of xml.querySelectorAll("qti-choice-interaction, qti-hottext-interaction")) limits(el, "choices", "antwoord", "antwoorden", "Kies");
-      for (const el of xml.querySelectorAll("qti-select-point-interaction")) limits(el, "choices", "punt", "punten", "Kies");
-      for (const el of xml.querySelectorAll("qti-match-interaction, qti-associate-interaction, qti-gap-match-interaction")) limits(el, "associations", "koppeling", "koppelingen", "Maak");
-      // order: without min-choices every choice must be placed (QTI), with it that many
-      for (const el of xml.querySelectorAll("qti-order-interaction")) {
-        if (el.hasAttribute("min-choices")) limits(el, "choices", "keuze", "keuzes", "Zet", 0);
-        else say(el, "min", "Zet alle keuzes op hun plaats.");
-      }
-      for (const el of xml.querySelectorAll("qti-inline-choice-interaction")) say(el, "min", "Kies een antwoord.");
     }));
 
     // The answer key in review: a filled-in copy of the interaction next to the candidate's answer, only where that answer is wrong
@@ -197,6 +100,7 @@
       for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = !finished(); // in the list: opens once the test is finished
       sessionStorage.setItem(`${KEY}:graded`, JSON.stringify([...graded]));
       sessionStorage.setItem(`${KEY}:seen`, JSON.stringify([...seen]));
+      sessionStorage.setItem(`${KEY}:human`, JSON.stringify([...human]));
       test.itemData = [...new Set([...graded, ...seen, ...human])].map((identifier) => ({ identifier, graded: graded.has(identifier), seen: seen.has(identifier), human: human.has(identifier), finished: finished() }));
     };
     saveGraded();
@@ -232,11 +136,12 @@
     test.addEventListener("qc-test-part-submitted", () => { handedIn = true; $("#hand-in").close(); });
 
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
+    // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so `current` can still be the previous one.
     document.addEventListener("click", (e) => {
       const grade = e.target.closest("[data-grade]");
       if (!grade) return;
-      graded.add(current);
-      test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], current);
+      graded.add(grade.dataset.item);
+      test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], grade.dataset.item);
       saveGraded();
     });
 
@@ -266,7 +171,7 @@
   WIKIWIJS TOETSEN, TOETS: de summatieve toets van Wikiwijs Toetsen (toetsen.wikiwijs.nl/player/…/summative), op dezelfde Kennisnet Demonstratietoets als de oefentoets.
   Start vooraf, dan één vraag tegelijk in een witte kaart, zonder nakijken en zonder feedback; rechts (of in een dropdown) de lijst met vragen (beantwoord of niet);
   op de laatste vraag Toets inleveren. Daarna kijk je de open vraag zelf na, en zie je het Resultaat en per vraag goed of fout met het goede antwoord.
-  Het pakket is het origineel (linear, zonder item-session-control); de pagina maakt het bij het laden nonlinear en simultaneous met max-attempts="1",
+  Het pakket is het origineel (linear, zonder item-session-control); de pagina maakt het bij het laden nonlinear en simultaneous met max-attempts="1" en show-feedback="true",
   en zet external-scored="human" op de open vraag (een item zonder responseprocessing).
 -->
 <body>
@@ -341,9 +246,9 @@
                     <template type="if" if="{{ activeItem.data.human }}">
                       <div class="mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
                         <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
-                        <button class="grade" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
-                        <button class="grade" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
-                        <button class="grade" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
+                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.data.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
                       </div>
                     </template>
                   </template>
@@ -366,7 +271,7 @@
               <p class="mb-4">Je hebt het einde bereikt. <i class="bi bi-flag-fill"></i></p>
               <p class="mb-4">Ben je benieuwd naar de juiste antwoorden? Je kunt nu vrij door de vragen klikken om de antwoorden te bekijken.</p>
               <p>Als je klaar bent kun je dit tabblad sluiten.</p>
-              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); sessionStorage.removeItem('wikiwijs-summative:finished'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
+              <button class="primary mt-6 h-10 cursor-pointer bg-brand px-4 text-on-brand" onclick="sessionStorage.removeItem('wikiwijs-summative'); sessionStorage.removeItem('wikiwijs-summative:package'); sessionStorage.removeItem('wikiwijs-summative:human'); sessionStorage.removeItem('wikiwijs-summative:graded'); sessionStorage.removeItem('wikiwijs-summative:seen'); sessionStorage.removeItem('wikiwijs-summative:finished'); history.replaceState(null, '', location.pathname); location.reload()"><i class="bi bi-arrow-counterclockwise me-2"></i>Opnieuw</button>
             </section>
           </div>
 
@@ -423,66 +328,8 @@
         <p>Een voorbeeld in de stijl van <a class="text-link underline" href="https://toetsen.wikiwijs.nl/player/4f19076e-9bb1-5886-b549-50e7da41163d/summative">Wikiwijs Toetsen</a> | <a class="text-link underline" href="../../">QTI Player Cookbook</a></p>
       </footer>
 
-      <!-- Over dit voorbeeld: the hooks this page uses, and what its stamp templates do beyond plain stampino -->
-      <button class="fixed bottom-4 right-4 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-[#f6f4fb]" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
-      <dialog id="about" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
-        <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
-          <div>
-            <h2 class="font-slab text-xl font-semibold">Wat laat dit voorbeeld zien?</h2>
-            <p class="text-sm text-ink/60">De toets van Wikiwijs Toetsen: Start, één vraag per kaart zonder nakijken, Toets inleveren, de open vraag zelf nakijken, Resultaat en terugkijken. Hetzelfde pakket als de oefentoets.</p>
-          </div>
-          <section>
-          <h3 class="font-semibold">Hooks</h3>
-          <p class="text-sm opacity-60">Waar de pagina in het proces van de componenten stapt: properties, events en templates uit de host API.</p>
-          <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">qc-test-transform</code><span class="block text-xs opacity-70">maakt de part nonlinear en simultaneous, met max-attempts="1"</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-transform</code><span class="block text-xs opacity-70">external-scored="human" op SCORE van een item zonder response processing; max-associations op de matchvragen (zie Afwijkingen); Nederlandse validatieteksten (data-min-selections-message, data-max-selections-message) op elke interactie die om een aantal vraagt</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">itemData</code><span class="block text-xs opacity-70">graded, seen, human en finished (ingeleverd en nagekeken): wat de pagina zelf bijhoudt, voor de stamp</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">configContext</code><span class="block text-xs opacity-70">het antwoordmodel naast een fout antwoord (correctResponseMode full)</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">state, qc-test-state-changed</code><span class="block text-xs opacity-70">bewaart de toestand in sessionStorage en zet hem terug bij het laden</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">startAt</code><span class="block text-xs opacity-70">een link #/&lt;id&gt; opent die vraag</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigated</code><span class="block text-xs opacity-70">houdt de adresbalk bij en onthoudt welke vragen bereikt zijn</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rubric-place</code><span class="block text-xs opacity-70">zet de instructies op de Startpagina</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-test-navigate</code><span class="block text-xs opacity-70">toont de vraag en sluit de dropdown</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-test-part-submitted</code><span class="block text-xs opacity-70">net ingeleverd: naar de open vraag om na te kijken</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">setOutcomes</code><span class="block text-xs opacity-70">het cijfer dat de kandidaat de open vraag geeft</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-stamp-context-updated</code><span class="block text-xs opacity-70">na inleveren: scorer-view, de markeringen, het antwoordmodel</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">qc-item-rendered</code><span class="block text-xs opacity-70">zet disabled op elke vraag na inleveren</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">navigateTo</code><span class="block text-xs opacity-70">naar de eerste open vraag die nog geen cijfer heeft</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">&lt;template&gt;&lt;style&gt;</code><span class="block text-xs opacity-70">corrections-css in test-container</span></li>
-          </ul>
-          </section>
-          <section>
-          <h3 class="font-semibold">In de stamp-templates</h3>
-          <p class="text-sm opacity-60">Wat de templates doen naast {{ veld }}, repeat en if:</p>
-          <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">markers is-last, grading</code><span class="block text-xs opacity-70">lege spans die de CSS met :has() leest: Toets inleveren in plaats van Volgende; tijdens het nakijken alleen de open vraag bereikbaar</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">?disabled="{{ … }}"</code><span class="block text-xs opacity-70">zet disabled op een test-item-link: een vraag opent pas als hij bereikt is (item.data.seen); en op Toets inleveren tot de open vraag een cijfer heeft</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.submitted ? … : …</code><span class="block text-xs opacity-70">de knoppen en de melding na inleveren</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">activeTestpart.items.some(…)</code><span class="block text-xs opacity-70">of er nog een open vraag zonder cijfer is, en of er een latere vraag bereikt is (dan is deze gepasseerd: ●)</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">filter(…).length, reduce(…)</code><span class="block text-xs opacity-70">arrow functions over activeTestpart.items: het percentage en de punten op Resultaat</span></li>
-            <li class="py-2"><code class="text-xs font-semibold">ternaries met klassen</code><span class="block text-xs opacity-70">de expressie kiest de Tailwind-klassen (kleur, vorm) per vraag</span></li>
-          </ul>
-          </section>
-          <section>
-          <h3 class="font-semibold">Afwijkingen</h3>
-          <p class="text-sm opacity-60">Waar de pagina afwijkt van de regel dat een fout in het pakket in de QTI zelf wordt hersteld:</p>
-          <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><code class="text-xs font-semibold">max-associations="0" in qc-item-transform</code><span class="block text-xs opacity-70">de matchvragen in het pakket hebben geen max-associations. In QTI is dat 1, dus een tweede paar is ongeldig, terwijl de vragen er drie of meer vragen. De pagina haalt de grens weg als het item laadt. Dit kan weg zodra Wikiwijs max-associations meegeeft in het pakket.</span></li>
-          </ul>
-          <p class="text-sm opacity-60">Waar de pagina anders is dan Wikiwijs Toetsen.</p>
-          <p class="text-sm opacity-60">De test <code class="text-xs">e2e/wikiwijs.spec.ts</code> speelt dezelfde toets in deze pagina en in de echte speler en vergelijkt na elke stap de knoppen, de vragenlijst, de meldingen, de markeringen en het antwoordmodel. Alleen dit verschilt (de schermafbeeldingen komen uit die test, december 2026):</p>
-          <ul class="divide-y divide-line text-sm">
-            <li class="py-2"><span class="text-xs font-semibold">Geen kopie naast een goed antwoord</span><span class="block text-xs opacity-70">Wikiwijs toont bij de match- en volgordevragen het juiste antwoord ook naast een goed antwoord. Dat komt door een fout in oudere versies van qti-components. Hier krijgt een goed antwoord bij geen enkele vraagsoort een kopie (qti-components #599).</span></li>
-            <li class="py-2"><span class="text-xs font-semibold">Een tabel krijgt een goed of fout per vakje</span><span class="block text-xs opacity-70">Wikiwijs laat bij de tabelvraag niet zien welke vakjes goed zijn (qti-components 7).</span><details class="mt-2"><summary class="cursor-pointer text-xs font-semibold text-link underline">Bekijk het verschil</summary><div class="mt-2 grid gap-3"><figure><img src="./verschillen/tabel-wikiwijs.webp" alt="Vraag 11 in Wikiwijs Toetsen: de gekozen vakjes zonder goed of fout" loading="lazy" title="Klik om te vergroten" onclick="open(this.currentSrc)" class="w-full cursor-zoom-in rounded-field border border-line"><figcaption class="mt-1 text-xs opacity-70">Wikiwijs Toetsen</figcaption></figure><figure><img src="./verschillen/tabel-hier.webp" alt="Vraag 11 in dit voorbeeld: elk gekozen vakje groen of rood" loading="lazy" title="Klik om te vergroten" onclick="open(this.currentSrc)" class="w-full cursor-zoom-in rounded-field border border-line"><figcaption class="mt-1 text-xs opacity-70">Dit voorbeeld</figcaption></figure></div><p class="mt-2 text-xs opacity-70">Zo zie je het: kies bij <a class="text-link underline" href="index.html#/ITEM010" target="_blank" rel="noopener">vraag 11</a> Onjuist, Juist, Onjuist en lever de toets in. De afbeeldingen komen uit de oefentoets, na inleveren is het hier hetzelfde. Vergelijk met <a class="text-link underline" href="https://toetsen.wikiwijs.nl/player/4f19076e-9bb1-5886-b549-50e7da41163d/summative" target="_blank" rel="noopener">Wikiwijs Toetsen</a>.</p></details></li>
-            <li class="py-2"><span class="text-xs font-semibold">Volgorde: de langste goede reeks</span><span class="block text-xs opacity-70">Bij de volgordevraag zijn de stappen goed die onderling in de juiste volgorde staan. Wikiwijs kijkt per stap of die precies op zijn plek staat.</span><details class="mt-2"><summary class="cursor-pointer text-xs font-semibold text-link underline">Bekijk het verschil</summary><div class="mt-2 grid gap-3"><figure><img src="./verschillen/volgorde-wikiwijs.webp" alt="Vraag 14 in Wikiwijs Toetsen: alleen Conclusies trekken is goed" loading="lazy" title="Klik om te vergroten" onclick="open(this.currentSrc)" class="w-full cursor-zoom-in rounded-field border border-line"><figcaption class="mt-1 text-xs opacity-70">Wikiwijs Toetsen</figcaption></figure><figure><img src="./verschillen/volgorde-hier.webp" alt="Vraag 14 in dit voorbeeld: Data verzamelen en Conclusies trekken zijn goed" loading="lazy" title="Klik om te vergroten" onclick="open(this.currentSrc)" class="w-full cursor-zoom-in rounded-field border border-line"><figcaption class="mt-1 text-xs opacity-70">Dit voorbeeld</figcaption></figure></div><p class="mt-2 text-xs opacity-70">Zo zie je het: zet bij <a class="text-link underline" href="index.html#/ITEM013" target="_blank" rel="noopener">vraag 14</a> de stappen in de volgorde Data verzamelen, Hypothese formuleren, Conclusies trekken en lever de toets in. De afbeeldingen komen uit de oefentoets, na inleveren is het hier hetzelfde. Vergelijk met <a class="text-link underline" href="https://toetsen.wikiwijs.nl/player/4f19076e-9bb1-5886-b549-50e7da41163d/summative" target="_blank" rel="noopener">Wikiwijs Toetsen</a>.</p></details></li>
-            <li class="py-2"><span class="text-xs font-semibold">Invulzin: een ingevulde kopie</span><span class="block text-xs opacity-70">Naast een fout antwoord staat de hele zin nog eens, goed ingevuld. Wikiwijs zet het goede woord achter elk vak.</span></li>
-            <li class="py-2"><span class="text-xs font-semibold">Opnieuw</span><span class="block text-xs opacity-70">de knop op Resultaat wist de bewaarde toestand, zodat het voorbeeld opnieuw kan. Wikiwijs heeft die niet.</span></li>
-          </ul>
-          </section>
-          <form method="dialog" class="flex items-center justify-between gap-4"><a class="flex items-center gap-1.5 text-sm font-semibold underline" href="https://github.com/Citolab/qti-player/blob/main/examples/wikiwijs-summative/index.html" target="_blank" rel="noopener"><i class="bi bi-github"></i>Bekijk de html op GitHub</a><button class="cursor-pointer rounded-field bg-brand px-4 py-2 font-semibold text-on-brand hover:opacity-90">Sluiten</button></form>
-        </div>
-      </dialog>
+      <!-- A testing aid: the package with ITEM018 (modal feedback) and every question answered -->
+      <button id="load-filled" class="fixed bottom-4 right-4 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-[#f6f4fb]" title="Laadt de toets met een extra vraag met modal feedback, alle vragen ingevuld"><i class="bi bi-box-arrow-in-down text-base"></i>Laad ingevulde toets</button>
     </test-navigation>
   </qti-test>
 </body>

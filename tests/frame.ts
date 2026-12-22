@@ -43,3 +43,11 @@ export async function openPage(page: string, ready = 'qti-test') {
   const doc = await until(() => frame!.contentDocument?.querySelector(ready) && (ready !== 'qti-test' || frame!.contentWindow?.customElements.get('qti-test')) && frame!.contentDocument, `${page} did not load`)
   return { frame, doc }
 }
+
+/**
+ * Keep the page from hearing that the navigation to `id` ended. A question is on screen, with its buttons, a moment before
+ * `qc-test-navigated` is sent; this makes that moment last, so a test can act in it every time.
+ */
+export function holdNavigated(win: Window, id: string) {
+  win.addEventListener('qc-test-navigated', e => { if ((e as CustomEvent<{ id: string }>).detail.id === id) e.stopImmediatePropagation() }, true)
+}

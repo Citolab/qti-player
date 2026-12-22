@@ -1,0 +1,80 @@
+/* The look of this example.
+   The theme: only the tier-1 tokens of the qti-components theme (qti-theme CONTRACT.md §8), all colours the page uses set explicitly.
+   item.css derives the rest for the items; the Tailwind classes read these same --qc-* tokens, never the --qti-* ones.
+   After it, the page's own parts and what shows when.
+   What goes inside the items stands in index.html, in test-container's <template><style>: it must reach the shadow root. */
+
+/* Wikiwijs Toetsen: aubergine on lilac, Nunito for the text and Roboto Slab for the headings, soft corners. */
+html[data-qti-theme="wikiwijs"] {
+  color-scheme: light;
+  --qc-color-primary: #581d70;
+  --qc-color-primary-content: #ffffff;
+  --qc-color-success: #2f8f46;
+  --qc-color-warning: #e3a008;
+  --qc-color-error: #e60000;
+  --qc-color-info: #007ac3;
+  --qc-color-base-100: #ffffff;
+  --qc-color-base-content: #3e144e;
+  --qc-color-border: #9b77a9;
+  --qc-radius-field: 0.3rem;
+  --qc-radius-selector: 0.3rem;
+  --qc-radius-box: 0.5rem;
+  --qc-font-family: "Nunito", system-ui, sans-serif;
+  /* Chips (what you drag): filled aubergine, white text, no edge, a hard lift in the brand colour, as on Wikiwijs (the same tier-1 chip tokens as qti-components' Kennisnet preset) */
+  --qc-color-chip: var(--qc-color-primary);
+  --qc-color-chip-content: var(--qc-color-primary-content);
+  --qc-color-chip-border: transparent;
+  --qc-color-drag-icon: currentColor;
+  --qc-shadow-chip: 0 3px color-mix(in oklab, var(--qc-color-primary) 50%, transparent);
+  --qc-depth: 1;
+}
+body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
+
+/* The floating buttons (Vorige, Volgende): white. The test controls get the same through their --button-* slots (tokens only:
+   the hard shadow below is the page's own buttons'; a control has no token for a shadow). */
+.floating, test-prev, test-next {
+  --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: #fff; --button-background-color: #fff;
+  --button-color: #3e144e; --button-hover-background-color: #f6f4fb; --button-active-background-color: #edecf6;
+  --button-primary-background-color: #fff; --button-primary-color: #3e144e; --button-primary-hover-background-color: #f6f4fb; --button-primary-active-background-color: #edecf6;
+  --button-padding-inline: 0.75rem; font-weight: 600;
+}
+button.floating { box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem; }
+/* Starten, Toets inleveren: the aubergine button */
+.primary, test-submit {
+  --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
+  --button-color: #fff; --button-hover-background-color: #4a1860; --button-active-background-color: #3e144e;
+  --button-primary-background-color: var(--qc-color-primary); --button-primary-color: #fff; --button-primary-hover-background-color: #4a1860; --button-primary-active-background-color: #3e144e;
+  --button-padding-inline: 0.75rem; font-weight: 600;
+}
+button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; }
+
+/* The instruction (the test's rubric block): Wikiwijs's blue box, instead of the theme's grey callout */
+#instructie qti-rubric-block { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1rem; margin: 0; box-shadow: none; }
+#instructie p { margin: 0.5rem 0; }
+#instructie .qti-align-center { text-align: center; }
+
+/* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
+.nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb;
+  --button-justify-content: flex-start; --button-padding-inline: 1rem; --button-gap: 0; font-family: "Roboto Slab", Georgia, serif; }
+/* A question in the list opens only once it was reached with Volgende (Wikiwijs's own rule, not QTI's: the part is nonlinear); the
+   page keeps which questions were shown (item.data.seen). The stamp sets disabled on the link, which greys it and keeps a
+   click from opening the question. After hand-in every question opens. */
+html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; background: #edecf6; }
+
+/* Between hand-in and the result: what is left to do */
+.alert { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.25rem; background: #edecf6; }
+
+/* The open question: the candidate grades the answer after hand-in; the chosen grade is pressed */
+.grade { background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
+.grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { border-color: var(--qc-color-primary); } .grade[aria-pressed="true"]::before { content: "✓"; margin-right: 0.5rem; }
+
+/* Markers from the stamp (#state), read with :has():
+   is-last: Volgende makes way for Toets inleveren (before hand-in) or the result (after);
+   grading: handed in, the candidate still grades the open questions: nothing else can be opened until Toets inleveren again. */
+body:has(.is-last, .grading) test-next, body:has(.first-previous) test-prev { display: none; }
+body:has(.grading) :is(.nav-row:not(.gradable), .nav-start, test-prev, .first-previous), .finish:disabled, .nav-resultaat:disabled { pointer-events: none; opacity: 0.45; }
+
+/* Start, a question, or the result: the page starts on Start */
+html:not([data-started]) .only-started, html[data-started] .only-unstarted { display: none !important; }
+html:not([data-started]) .nav-row { pointer-events: none; opacity: 0.45; }
+html:not([data-view="start"]) .only-start, html:not([data-view="item"]) .only-item, html:not([data-view="resultaat"]) .only-resultaat { display: none !important; }

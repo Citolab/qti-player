@@ -1,0 +1,56 @@
+{
+  "keuze": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "dropdown": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "2"
+    }
+  ],
+  "tekst": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "matrix": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "3"
+    }
+  ],
+  "gatentekst": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "2"
+    }
+  ],
+  "volgorde": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "punt": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "open": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ],
+  "teller": [
+    {
+      "identifier": "MAXSCORE",
+      "value": "1"
+    }
+  ]
+}
