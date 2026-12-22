@@ -203,6 +203,16 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   expect(w.alert(), 'no alert in review: the marks say it').toBe('')
   expect(w.canCheck(), 'no Nakijken in review').toBe(false)
   expect(w.nextLocked()).toBe(false)
+
+  // A reload: the practice is still over (session.submittedParts in the saved state), the question still locked and marked
+  const before = w.doc
+  w.win.location.reload()
+  const frame = w.win.frameElement as HTMLIFrameElement
+  const again = await until(() => frame.contentDocument !== before && frame.contentDocument?.querySelector('test-container') && frame.contentDocument, 'did not load again')
+  const itemAgain = () => again.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item[identifier="ITEM001"]')
+  await settle(() => expect(itemAgain()?.disabled, 'still locked after a reload').toBe(true))
+  await settle(() => expect('review' in again.documentElement.dataset).toBe(true))
+  expect(again.querySelector<HTMLButtonElement>('#dropdown [data-show="resultaat"]')!.disabled).toBe(false)
 })
 
 test('wikiwijs: an answer, Nakijken and a grade before qc-test-navigated count for the question on screen', async () => {

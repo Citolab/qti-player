@@ -58,7 +58,7 @@
     //    stamp as itemData (item.data.dirty); the marks go, the alert goes and Volgende waits, as Wikiwijs does
     //  - the open question (SCORE external-scored="human", added by transform.js): the candidate grades it, setOutcomes puts the grade in SCORE;
     //    the page keeps that it was graded (item.data.graded), until the answer changes
-    //  - Resultaat ends the practice: every question is locked and shows its marks and, next to a wrong answer, the answer key
+    //  - Resultaat ends the practice with submit(): QTI closes every question, which then shows its marks and, next to a wrong answer, the answer key
 
     const test = document.querySelector("qti-test"), KEY = "wikiwijs-formative";
     const $ = (selector) => document.querySelector(selector), html = document.documentElement;
@@ -92,24 +92,22 @@
     test.configContext = { correctResponseMode: "full" };
 
     // Restore and deep link: the state (answers and position) is kept in sessionStorage, #/<id> opens that question.
-    // Next to it the page's own: the questions changed since their last check, and whether the practice has ended.
+    // Next to it the page's own: the questions changed since their last check and the ones graded. Whether the practice has ended is in the state.
     if (sessionStorage.getItem(KEY)) test.state = JSON.parse(sessionStorage.getItem(KEY));
     test.addEventListener("qc-test-state-changed", (e) => sessionStorage.setItem(KEY, JSON.stringify(e.detail)));
-    const page = { dirty: [], graded: [], human: [], review: false, ...JSON.parse(sessionStorage.getItem(`${KEY}:page`) ?? "{}") };
+    const page = { dirty: [], graded: [], human: [], ...JSON.parse(sessionStorage.getItem(`${KEY}:page`) ?? "{}") };
     // Which items are open questions is kept too: an item is transformed only once it is on screen, so after a reload the page would not know it.
     for (const identifier of page.human) human.add(identifier);
     const dirty = new Set(page.dirty), graded = new Set(page.graded);
-    if (page.review) html.dataset.review = "";
     const savePage = () => {
-      for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = !inReview(); // in the list: opens once the practice has ended
-      sessionStorage.setItem(`${KEY}:page`, JSON.stringify({ dirty: [...dirty], graded: [...graded], human: [...human], review: inReview() }));
+      sessionStorage.setItem(`${KEY}:page`, JSON.stringify({ dirty: [...dirty], graded: [...graded], human: [...human] }));
       test.itemData = [...new Set([...dirty, ...graded, ...human])].map((identifier) => ({ identifier, dirty: dirty.has(identifier), graded: graded.has(identifier), human: human.has(identifier) }));
     };
     savePage();
 
     // A link in the address bar (#/<id>) is where the test starts, else it starts on the saved position; a link to a question opens that question, not Start
     if (location.hash) { test.startAt = location.hash.slice(2); html.dataset.view = "item"; html.dataset.started = ""; }
-    let first = true, onScreen;
+    let first = true;
     test.addEventListener("qc-test-navigated", (e) => {
       first = false;
       history.replaceState(null, "", `#/${e.detail.id}`);
@@ -124,18 +122,18 @@
       if (!button) return;
       html.dataset.view = button.dataset.show;
       $("#dropdown").open = false;
-      if (button.dataset.show === "resultaat") endPractice();
+      if (button.dataset.show === "resultaat" && !inReview()) test.submit(); // ends the practice: closes every question (QTI)
     });
 
-    // A changed answer must be checked again before the candidate may go on. The question is the one on screen: qc-test-navigated comes a moment after it is shown.
-    const shown = () => onScreen.assessmentItemRefId;
-    test.addEventListener("qc-item-response-changed", () => { if (!inReview()) { dirty.add(shown()); graded.delete(shown()); savePage(); } });
+    // A changed answer must be checked again before the candidate may go on. The question is the one that sends the event.
+    const question = (e) => e.composedPath()[0].assessmentItemRefId;
+    test.addEventListener("qc-item-response-changed", (e) => { dirty.add(question(e)); graded.delete(question(e)); savePage(); });
     // Nakijken: the attempt ended and its outcomes are final, so the question counts as checked again.
     // Backend scoring comes later, through a hook (qti-components roadmap 5, phase 21; its design is open). The proposal: a cancelable
     // event before response processing; the host calls preventDefault() and hands back the outcomes of its scoring service
     // (detail.respondWith(promise)), and the library applies them and ends the attempt. Until then the item's own processing scores.
-    test.addEventListener("qc-item-attempt-ended", () => {
-      dirty.delete(shown());
+    test.addEventListener("qc-item-attempt-ended", (e) => {
+      dirty.delete(question(e));
       savePage();
     });
     // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
@@ -160,18 +158,14 @@
       if (show !== marks) test.showCandidateCorrection((marks = show));
       if (inReview() !== key) test.showCorrectResponse((key = inReview()));
     };
-    $("#state").addEventListener("qc-stamp-context-updated", (e) => showMarks(e.detail.activeItem));
-
-    // Resultaat ends the practice. The part cannot end the items' sessions yet (qti-components Q-60, test-part boundaries in 10.x),
-    // so the page locks every question it shows from then on with the item's `disabled`.
-    test.addEventListener("qc-item-rendered", (e) => { onScreen = e.detail; if (inReview()) onScreen.disabled = true; });
-    const endPractice = () => {
-      if (inReview()) return;
-      html.dataset.review = "";
-      if (onScreen) onScreen.disabled = true;
-      savePage();
-      showMarks();
-    };
+    $("#state").addEventListener("qc-stamp-context-updated", ({ detail: { activeTestpart, activeItem } }) => {
+      // The practice has ended (submit(), or a restored state in which it had): the review, and Resultaat in the list opens
+      if (activeTestpart?.submitted && !inReview()) {
+        html.dataset.review = "";
+        for (const button of document.querySelectorAll(".nav-resultaat")) button.disabled = false;
+      }
+      showMarks(activeItem);
+    });
   </script>
 </head>
 

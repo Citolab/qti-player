@@ -346,3 +346,23 @@ test('minimal: sessie/formative: an empty answer to a question without a minimum
     await until(() => check()?.hasAttribute('disabled') === false, `${id}: Nakijken is held on an empty answer`)
   }
 })
+
+test('minimal: sessie/formative: Inleveren closes every question of the individual part, the ones not opened too', async () => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  const item = () => doc.querySelector('test-container')!.shadowRoot?.querySelector<HTMLElement & { disabled?: boolean }>('qti-assessment-item')
+  await until(item, 'minimal shows no item')
+  const select = doc.querySelector('select')!
+  select.value = '../../sessie/formative.xml'
+  select.dispatchEvent(new Event('change'))
+  await until(() => item()?.getAttribute('identifier') === 'keuze', 'keuze did not open')
+  expect(item()!.disabled, 'open before Inleveren').toBeFalsy()
+
+  await pause()
+  ;(doc.querySelector('test-submit') as HTMLElement).click()
+  await until(() => item()!.disabled, 'the question on screen did not close')
+  const qti = doc.querySelector('qti-test') as QtiTest & { navigateTo(type: 'item', id: string): void }
+  for (const id of ['tekst', 'teller']) {
+    qti.navigateTo('item', id)
+    await until(() => item()?.getAttribute('identifier') === id && item()!.disabled, `${id} is not closed`)
+  }
+})
