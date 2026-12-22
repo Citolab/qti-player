@@ -53,7 +53,7 @@
     //  - the navigation: start-at opens a link, qc-test-navigated keeps the address bar in step
     //  - the formative settings: the package is Kennisnet's own, unchanged; transform.js adds what the oefentoets plays with when it loads
     //  - Nakijken: test-end-attempt runs the item's own response processing (max-attempts="0", added by transform.js: as often as the candidate likes);
-    //    what follows (the alert, Nakijken gone once SCORE reaches MAXSCORE, Volgende only after a check) is read from the stamp context
+    //    what follows (the alert, Nakijken gone once the maximum is reached, Volgende only after a check) is read from the stamp context
     //  - a changed answer must be checked again: the page keeps which questions changed since their last check and hands them to the
     //    stamp as itemData (item.data.dirty); the marks go, the alert goes and Volgende waits, as Wikiwijs does
     //  - the open question (SCORE external-scored="human", added by transform.js): the candidate grades it, setOutcomes puts the grade in SCORE;
@@ -242,20 +242,21 @@
               <!-- The state of the question, from the stamp context: the alert after Nakijken, and markers the CSS above reads
                    (needs-check: not checked since the last change, or the open question not graded yet (item.data.graded: SCORE is declared with a default of 0,
                    so the score cannot tell); hide-check: right, or graded by the
-                   candidate; is-last: the last question). "Right" is SCORE against MAXSCORE: QTI has no other measure. -->
+                   candidate; is-last: the last question). "Right" is `optimal`: the last check reached the most the question can give. The candidate's own
+                   grade comes after that check (setOutcomes), so there it is SCORE against MAXSCORE. -->
               <test-stamp id="state">
                 <template>
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
                   <template type="if" if="{{ !(activeItem.numAttempts > 0) || activeItem.data.dirty || (activeItem.data.human && !activeItem.data.graded) }}"><span class="needs-check hidden"></span></template>
                   <template type="if" if="{{ activeItem.numAttempts > 0 && !activeItem.data.dirty }}">
-                    <template type="if" if="{{ activeItem.data.human || (activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore) }}"><span class="hide-check hidden"></span></template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.maxScore > 0 && activeItem.score >= activeItem.maxScore }}">
+                    <template type="if" if="{{ activeItem.data.human || activeItem.optimal }}"><span class="hide-check hidden"></span></template>
+                    <template type="if" if="{{ activeItem.data.human ? activeItem.data.graded && activeItem.score >= activeItem.maxScore : activeItem.optimal }}">
                       <div class="alert alert-success only-practice" role="alert"><i class="bi bi-check-lg"></i>Goed gedaan! Je antwoord klopt helemaal.</div>
                     </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.score >= activeItem.maxScore) }}">
+                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && activeItem.score > 0 && !(activeItem.data.human ? activeItem.score >= activeItem.maxScore : activeItem.optimal) }}">
                       <div class="alert alert-warning only-practice" role="alert"><i class="bi bi-dash-lg"></i>Je antwoord klopt nog niet helemaal. Pas je antwoord aan en probeer het juiste antwoord te ontdekken.</div>
                     </template>
-                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && !(activeItem.score > 0) }}">
+                    <template type="if" if="{{ (!activeItem.data.human || activeItem.data.graded) && !(activeItem.score > 0) && (activeItem.data.human || !activeItem.optimal) }}">
                       <div class="alert alert-danger only-practice" role="alert"><i class="bi bi-x-lg"></i>Je antwoord is niet goed. Pas je antwoord aan en probeer nog eens.</div>
                     </template>
                     <template type="if" if="{{ activeItem.data.human }}">
