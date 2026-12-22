@@ -1,0 +1,81 @@
+/* The look of this example.
+   The theme: only the tier-1 tokens of the qti-components theme (qti-theme CONTRACT.md §8), all colours the page uses set explicitly.
+   item.css derives the rest for the items; the Tailwind classes read these same --qc-* tokens, never the --qti-* ones.
+   After it, the page's own parts and what shows when.
+   What goes inside the items stands in index.html, in test-container's <template><style>: it must reach the shadow root. */
+
+/* Wikiwijs Toetsen: aubergine on lilac, Nunito for the text and Roboto Slab for the headings, soft corners. */
+html[data-qti-theme="wikiwijs"] {
+  color-scheme: light;
+  --qc-color-primary: #581d70;
+  --qc-color-primary-content: #ffffff;
+  --qc-color-success: #2f8f46;
+  --qc-color-warning: #e3a008;
+  --qc-color-error: #e60000;
+  --qc-color-info: #007ac3;
+  --qc-color-base-100: #ffffff;
+  --qc-color-base-content: #3e144e;
+  --qc-color-border: #9b77a9;
+  --qc-radius-field: 0.3rem;
+  --qc-radius-selector: 0.3rem;
+  --qc-radius-box: 0.5rem;
+  --qc-font-family: "Nunito", system-ui, sans-serif;
+  /* Chips (what you drag): filled aubergine, white text, no edge, a hard lift in the brand colour, as on Wikiwijs (the same tier-1 chip tokens as qti-components' Kennisnet preset) */
+  --qc-color-chip: var(--qc-color-primary);
+  --qc-color-chip-content: var(--qc-color-primary-content);
+  --qc-color-chip-border: transparent;
+  --qc-color-drag-icon: currentColor;
+  --qc-shadow-chip: 0 3px color-mix(in oklab, var(--qc-color-primary) 50%, transparent);
+  --qc-depth: 1;
+}
+body { margin: 0; background: #edecf6; color: var(--qc-color-base-content); font-family: "Nunito", system-ui, sans-serif; }
+
+/* The floating buttons (Vorige, Volgende): white. The test controls get the same through their --button-* slots (tokens only:
+   the hard shadow below is the page's own buttons'; a control has no token for a shadow). */
+.floating, test-prev, test-next {
+  --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: #fff; --button-background-color: #fff;
+  --button-color: #3e144e; --button-hover-background-color: #f6f4fb; --button-active-background-color: #edecf6;
+  --button-primary-background-color: #fff; --button-primary-color: #3e144e; --button-primary-hover-background-color: #f6f4fb; --button-primary-active-background-color: #edecf6;
+  --button-padding-inline: 0.75rem; font-weight: 600;
+}
+button.floating { box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); border-radius: 0.25rem; }
+/* Nakijken and Starten: the aubergine button */
+.primary, test-end-attempt {
+  --button-size: 2.5rem; --button-border-radius: 0.25rem; --button-border-color: var(--qc-color-primary); --button-background-color: var(--qc-color-primary);
+  --button-color: #fff; --button-hover-background-color: #4a1860; --button-active-background-color: #3e144e;
+  --button-padding-inline: 0.75rem; font-weight: 600;
+}
+button.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); border-radius: 0.25rem; }
+
+/* The instruction (the test's rubric block): Wikiwijs's blue box, instead of the theme's grey callout */
+#instructie qti-rubric-block { border: 1px solid #007ac3; border-radius: 0.3rem; background: #f2f8fc; padding: 0.5rem 1rem; margin: 0; box-shadow: none; }
+#instructie p { margin: 0.5rem 0; }
+#instructie .qti-align-center { text-align: center; }
+
+/* The question list (sidebar and dropdown): a row per question with its state, the open one lilac. Roboto Slab, as on Wikiwijs. */
+.nav-row { --button-border-color: transparent; --button-background-color: transparent; --button-border-radius: 0; --button-size: 2.5rem; --button-hover-background-color: #f6f4fb;
+  --button-justify-content: flex-start; --button-padding-inline: 1rem; --button-gap: 0; font-family: "Roboto Slab", Georgia, serif; }
+/* A question in the list opens only once every question before it is checked (Wikiwijs's own rule, not QTI's: the part is nonlinear).
+   The stamp sets disabled on the link, which greys it and keeps a click from opening the question. */
+html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, html[data-view="resultaat"] .nav-resultaat { --button-background-color: #edecf6; background: #edecf6; }
+
+/* After Nakijken: the alert under the question. The stamp leaves it out while the answer is changed again, until the next Nakijken. */
+.alert { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 0.25rem; }
+.alert-success { background: #f4f9f3; } .alert-success i { color: #2f8f46; }
+.alert-warning { background: #fdf6e3; } .alert-warning i { color: #b7791f; }
+.alert-danger { background: #fdf2f2; } .alert-danger i { color: #e60000; }
+.alert-info { background: #f2f8fc; } .alert-info i { color: #007ac3; }
+/* The open question: the candidate grades the answer after Nakijken; the chosen grade is pressed */
+.grade { background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
+.grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { border-color: var(--qc-color-primary); } .grade[aria-pressed="true"]::before { content: "✓"; margin-right: 0.5rem; }
+/* Nakijken is gone once the answer is right (or graded by the candidate); Volgende waits until the question is checked (and checked
+   again after a change) and, for the open question, graded. In review (after Resultaat) nothing is checked any more. */
+body:has(.hide-check) test-end-attempt, html[data-review] test-end-attempt { display: none; }
+.nav-resultaat:disabled, html:not([data-review]) body:has(.needs-check) test-next { pointer-events: none; opacity: 0.45; }
+body:has(.is-last) test-next, body:has(.first-previous) test-prev { display: none; }
+
+/* Start, a question, or the result: the page starts on Start */
+html[data-review] .only-practice { display: none !important; }
+html:not([data-started]) .only-started, html[data-started] .only-unstarted { display: none !important; }
+html:not([data-started]) .nav-row { pointer-events: none; opacity: 0.45; }
+html:not([data-view="start"]) .only-start, html:not([data-view="item"]) .only-item, html:not([data-view="resultaat"]) .only-resultaat { display: none !important; }

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, until, type QtiTest } from './frame'
+import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The cookbook: the shell with its toolbar, and every example as a page of its own.
@@ -130,4 +130,104 @@ test('minimal: the package list loads another test through src on qti-test', asy
 
   await until(() => firstItem() === 'INTRO', `still on ${before}, not the adaptief-toets test`)
   expect(doc.querySelector('qti-test')!.getAttribute('src')).toBe('../../adaptief-toets/AssessmentTest.xml')
+})
+
+test.each(['formative', 'summative'])('minimal: sessie/%s opens all nine questions, the PCI included', async name => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  const player = doc.querySelector('qti-test') as unknown as QtiTest & HTMLElement
+  const root = () => doc.querySelector('test-container')?.shadowRoot
+  const item = () => root()?.querySelector('qti-assessment-item')?.getAttribute('identifier')
+
+  const select = doc.querySelector('select') as HTMLSelectElement
+  select.value = `../../sessie/${name}.xml`
+  select.dispatchEvent(new Event('change'))
+
+  for (const id of ['keuze', 'dropdown', 'tekst', 'matrix', 'gatentekst', 'volgorde', 'punt', 'open', 'teller']) {
+    if (id !== 'keuze') (doc.querySelector('test-next') as HTMLElement).click()
+    await until(() => item() === id, `${id} did not open, still on ${item()}`)
+  }
+
+  const pci = () => root()?.querySelector('qti-portable-custom-interaction iframe') as HTMLIFrameElement | null
+  const plus = await until(() => pci()?.contentDocument?.querySelector<HTMLButtonElement>('[aria-label="Eén meer"]'), 'the PCI did not load')
+  plus!.click()
+  expect(pci()!.contentDocument!.querySelector('output')!.textContent).toBe('1')
+  expect(player.getAttribute('src')).toBe(`../../sessie/${name}.xml`)
+})
+
+test.each([
+  ['no answer', {}, { dropdown: 'Niet goed', punt: 'Niet goed', open: 'geen antwoord' }],
+  ['the right answers', {
+    keuze: { RESPONSE: 'choice2' },
+    dropdown: { RESPONSE: 'choice_hoger', RESPONSE2: 'choice2_lager' },
+    tekst: { RESPONSE: 'Breking' },
+    matrix: { RESPONSE: ['evenaar juist', 'helium juist', 'pluto onjuist'] },
+    gatentekst: { RESPONSE: ['ht_zuur gap_low', 'ht_basisch gap_high'] },
+    volgorde: { RESPONSE: ['step_hypothese', 'step_data', 'step_conclusies'] },
+    punt: { RESPONSE: '191 393' },
+    open: { RESPONSE: 'Zon en wind vullen elkaar aan.' },
+    teller: { RESPONSE: '6' },
+  }, { keuze: 'Goed!', dropdown: 'Goed!', tekst: 'Goed!', matrix: 'Goed!', gatentekst: 'Goed!', volgorde: 'Goed!', punt: 'Goed!', open: 'Een docent beoordeelt het', teller: 'Goed!' }],
+  ['partly right answers', {
+    dropdown: { RESPONSE: 'choice_hoger', RESPONSE2: 'choice2_hoger' },
+    matrix: { RESPONSE: ['evenaar juist', 'helium onjuist', 'pluto onjuist'] },
+    gatentekst: { RESPONSE: ['ht_zuur gap_low'] },
+  }, { dropdown: 'Deels goed', matrix: 'Deels goed', gatentekst: 'Deels goed' }],
+] as [string, Record<string, Record<string, string | string[]>>, Record<string, string>][])('minimal: sessie/formative, %s: Nakijken shows the feedback of the question and closes it', async (_, answers, feedback) => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  type Item = HTMLElement & { disabled: boolean }
+  type Interaction = HTMLElement & { response: string | string[]; updateComplete: Promise<unknown>; saveResponse(value: string | string[]): void }
+  const player = doc.querySelector('qti-test') as unknown as HTMLElement & { navigateTo(type: 'item', id: string): void }
+  const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  /** Nakijken stands under the question itself, from the page's <template item-ref>. */
+  const check = () => item()?.parentNode?.querySelector<HTMLElement>('test-end-attempt') ?? null
+  const select = doc.querySelector('select') as HTMLSelectElement
+  select.value = '../../sessie/formative.xml'
+  select.dispatchEvent(new Event('change'))
+  await until(() => item()?.getAttribute('identifier') === 'keuze', 'the sessie test did not open')
+
+  /** The feedback the candidate sees: a block in the question, or the open dialog. */
+  const shown = () => [...item()!.querySelectorAll<HTMLElement>('qti-feedback-block, qti-modal-feedback')]
+    .filter(f => (f.localName === 'qti-modal-feedback' ? f.shadowRoot?.querySelector('dialog')?.open : f.checkVisibility() && f.offsetHeight > 0))
+    .map(f => f.textContent!.trim())
+
+  for (const [id, text] of Object.entries(feedback)) {
+    if (item()?.getAttribute('identifier') !== id) player.navigateTo('item', id)
+    await until(() => item()?.getAttribute('identifier') === id && check(), `${id} did not open`)
+    expect(shown(), `${id}: nothing before Nakijken`).toEqual([])
+    // through the interaction, as the candidate's own input goes: the item then checks whether the answer is valid
+    for (const [response, value] of Object.entries(answers[id] ?? {})) {
+      const interaction = item()!.querySelector<Interaction>(`[response-identifier="${response}"]`)!
+      interaction.response = value
+      await interaction.updateComplete
+      interaction.saveResponse(value)
+    }
+    await until(() => check()?.hasAttribute('disabled') === false, `${id}: Nakijken stays disabled`)
+    check()!.click()
+    await settle(() => expect(shown(), id).toEqual([expect.stringContaining(text)]))
+    await settle(() => expect(item()!.disabled, `${id}: its one attempt is used`).toBe(true))
+    expect(check()!.hasAttribute('disabled')).toBe(true)
+  }
+})
+
+test('minimal: sessie/formative: Nakijken waits for a valid answer, and an invalid one uses no attempt', async () => {
+  const { doc } = await openPage('examples/minimal/index.html')
+  type Item = HTMLElement & { disabled: boolean; variables: { identifier: string; value: unknown }[] }
+  const item = () => doc.querySelector('test-container')?.shadowRoot?.querySelector<Item>('qti-assessment-item')
+  const check = () => item()?.parentNode?.querySelector<HTMLElement>('test-end-attempt') ?? null
+  const attempts = () => Number(item()!.variables.find(v => v.identifier === 'numAttempts')!.value)
+  const select = doc.querySelector('select') as HTMLSelectElement
+  select.value = '../../sessie/formative.xml'
+  select.dispatchEvent(new Event('change'))
+
+  // keuze asks for at least one choice (min-choices="1")
+  await until(() => item()?.getAttribute('identifier') === 'keuze' && item()!.variables && check()?.hasAttribute('disabled'), 'Nakijken is not held on an empty keuze')
+  check()!.click()
+  expect(attempts()).toBe(0)
+  expect(item()!.disabled).not.toBe(true)
+
+  item()!.querySelector<HTMLElement>('qti-simple-choice')!.click()
+  await until(() => check()?.hasAttribute('disabled') === false, 'Nakijken stays held on a valid answer')
+  check()!.click()
+  await settle(() => expect(attempts()).toBe(1))
+  await settle(() => expect(item()!.disabled).toBe(true))
 })

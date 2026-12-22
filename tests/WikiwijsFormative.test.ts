@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { pause } from './pause'
-import { closeFrame, openPage, settle, until, type QtiTest } from './frame'
+import { closeFrame, holdNavigated, openPage, settle, until, type QtiTest } from './frame'
 
 /**
  * The wikiwijs example: the formative flow of Wikiwijs Toetsen (Kennisnet's oefentoets) on the Kennisnet Demonstratietoets, driven
@@ -203,4 +203,32 @@ test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, mark
   expect(w.alert(), 'no alert in review: the marks say it').toBe('')
   expect(w.canCheck(), 'no Nakijken in review').toBe(false)
   expect(w.nextLocked()).toBe(false)
+})
+
+test('wikiwijs: an answer, Nakijken and a grade before qc-test-navigated count for the question on screen', async () => {
+  const w = await openWikiwijs()
+  await w.start()
+  holdNavigated(w.win, 'ITEM005')
+  const qti = w.qtiTest as QtiTest & { navigateTo(type: 'item', id: string): void }
+  qti.navigateTo('item', 'ITEM005')
+  await until(() => w.current() === 'ITEM005' && w.item()?.getAttribute('identifier') === 'ITEM005', 'ITEM005 did not open')
+
+  const essay = 'qti-extended-text-interaction'
+  const textarea = await until(() => w.item()?.querySelector(essay)?.shadowRoot?.querySelector('textarea'), 'no textarea')
+  const answer = (text: string) => {
+    textarea.value = text
+    textarea.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('#state [data-grade]')).find(b => b.textContent === label), `no "${label}"`)
+  answer('Zon en wind vullen elkaar aan.')
+  await w.check()
+  await w.click(await grade('Helemaal juist'))
+  await settle(() => expect(w.marked(essay, 'correct')).toBe(true))
+  expect(w.nextLocked()).toBe(false)
+
+  // Changed after the check: Volgende waits again, and the grade is gone after the next Nakijken
+  answer('Als het niet waait, schijnt vaak de zon.')
+  await settle(() => expect(w.nextLocked(), 'changed since the check').toBe(true))
+  await w.check()
+  expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('false')
 })

@@ -11,7 +11,7 @@ The same script is played in the official Wikiwijs Toetsen player and in our pag
 
 Live runs send every answer to Kennisnet's server: use them now and then, not on every change.
 
-The screenshots under "Bekijk het verschil" in both pages' About dialogs (`examples/wikiwijs-*/verschillen/`) are the attachments of one live formative run, cropped to the question and saved as WebP. Replace them when a difference in `differences.ts` changes.
+The screenshots in both pages' `AFWIJKINGEN.md` (`examples/wikiwijs-*/verschillen/`) are the attachments of one live formative run, cropped to the question and saved as WebP. Replace them when a difference in `differences.ts` changes.
 
 ## What was code at Wikiwijs, and what it is here
 
