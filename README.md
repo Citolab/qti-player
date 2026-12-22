@@ -1,6 +1,6 @@
 # QTI Player Cookbook
 
-Cookbook examples of a **QTI 3 player** built with [`@citolab/qti-components`](https://github.com/Citolab/qti-components) (the 10.0 `next` line), plain JavaScript, and Tailwind. A toolbar on top picks an example; each example is a page of its own with its own `<qti-test>` template, its own theme and its own QTI package.
+Cookbook examples of a **QTI 3 player** built with [`@citolab/qti-components`](https://github.com/Citolab/qti-components) (the 10.0 `next` line), plain JavaScript, and Tailwind. A sidebar picks an example; each example is a page of its own with its own `<qti-test>` template, its own theme and its own QTI package.
 
 **[▶️ Live demo](https://citolab.github.io/qti-player/)** · **[⚡ Open in StackBlitz](https://stackblitz.com/~/github.com/Citolab/qti-player?file=index.html)**
 
@@ -22,7 +22,7 @@ The player holds no opinion of its own: all behaviour comes from the QTI package
 | `wikiwijs-summative` | `examples/wikiwijs-summative` | `public/wikiwijs`     | wikiwijs            | The Wikiwijs Toetsen toets, on the same package: the page makes the part `simultaneous` with `max-attempts="1"`; no feedback until Toets inleveren (`test-submit`), then the candidate grades the open question, Resultaat and the review with marks and the answer key |
 | `minimal`        | `examples/minimal`            | any of the above      | none (no item.css)  | The smallest player: `qti-test` with `test-prev`, `test-end-attempt`, `test-next`, `test-submit`, without any theme CSS (not even `item.css`), Tailwind for the layout only and one line of script (`configurePci`, for a PCI in a package); a `<select>` switches between every package here, and a plain button switches light/dark (`color-scheme`) |
 
-`index.html` is only the shell: the toolbar and an iframe. `#/<example>/<item>` deep-links to an item, e.g. `#/formatief/KOFSCHIP`.
+`index.html` is only the shell: the sidebar and an iframe. **Opslag wissen** in the sidebar clears local and session storage and loads the example afresh. `#/<example>/<item>` deep-links to an item, e.g. `#/formatief/KOFSCHIP`.
 
 ### One file per example
 

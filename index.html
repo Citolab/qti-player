@@ -7,17 +7,29 @@
   <title>QTI Player Cookbook</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
   <style>
-    /* The shell is only a frame: a toolbar to pick an example and the example itself, which brings its own theme. */
+    /* The shell is only a frame: a sidebar to pick an example and the example itself, which brings its own theme. */
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
-    body { display: flex; flex-direction: column; font: 14px/1.4 system-ui, sans-serif; background: #fff; color: #1f2937; }
-    header { display: flex; align-items: center; gap: 1rem; padding: 0 1rem; border-bottom: 1px solid #e5e7eb; background: #fafafa; }
-    header h1 { margin: 0; font-size: 1rem; white-space: nowrap; }
-    nav { display: flex; gap: 0.25rem; overflow-x: auto; }
-    nav a { display: flex; align-items: center; gap: 0.4rem; padding: 0.85rem 0.75rem; color: inherit; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+    body { display: flex; font: 14px/1.4 system-ui, sans-serif; background: #fff; color: #1f2937; }
+    header { display: flex; flex-direction: column; flex-shrink: 0; gap: 0.75rem; width: 12.5rem; padding: 1rem 0; border-right: 1px solid #e5e7eb; background: #fafafa; }
+    header h1 { margin: 0; padding: 0 1rem; font-size: 1rem; white-space: nowrap; }
+    nav { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+    nav a { display: flex; flex-shrink: 0; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; color: inherit; text-decoration: none; white-space: nowrap; box-shadow: inset 3px 0 transparent; }
     nav a:hover { background: #f1f5f9; }
-    nav a[aria-current="page"] { border-bottom-color: #111827; font-weight: 600; }
-    iframe { flex: 1; width: 100%; border: 0; }
+    nav a[aria-current="page"] { background: #eef2f7; box-shadow: inset 3px 0 #111827; font-weight: 600; }
+    #clear { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 0.4rem; margin: 0 1rem; padding: 0.35rem 0.7rem; font: inherit; color: inherit; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; }
+    #clear:hover { background: #f1f5f9; }
+    iframe { flex: 1; min-width: 0; min-height: 0; border: 0; }
+    /* A narrow window has no room beside the example: the same bar on top, scrolling sideways */
+    @media (width < 50rem) {
+      body { flex-direction: column; }
+      header { flex-direction: row; align-items: center; width: auto; padding: 0; border-right: 0; border-bottom: 1px solid #e5e7eb; }
+      header h1 { padding-right: 0; }
+      nav { flex-direction: row; }
+      nav a { padding: 0.85rem 0.75rem; }
+      nav a[aria-current="page"] { box-shadow: inset 0 -3px #111827; }
+      #clear { margin-left: 0; }
+    }
   </style>
 </head>
 
@@ -25,6 +37,7 @@
   <header>
     <h1>QTI Player Cookbook</h1>
     <nav id="examples" aria-label="Voorbeelden"></nav>
+    <button id="clear" title="Wist local storage en session storage van alle voorbeelden en laadt dit voorbeeld opnieuw"><i class="bi bi-trash3"></i>Opslag wissen</button>
   </header>
   <iframe id="example" title="Voorbeeld"></iframe>
 
@@ -60,6 +73,17 @@
       if (shown === id && !item) return;
       shown = id;
       frame.src = `examples/${id}/index.html${item ? `#/${item}` : ""}`;
+    };
+    // Everything the examples keep (answers, position, handed in) is in the storage of this origin, which the frame shares.
+    // The example goes first: a page that is still running could save its state again after the clear.
+    document.querySelector("#clear").onclick = () => {
+      frame.addEventListener("load", () => {
+        localStorage.clear();
+        sessionStorage.clear();
+        history.replaceState(null, "", `#/${shown}`);
+        frame.src = `examples/${shown}/index.html`;
+      }, { once: true });
+      frame.contentWindow.location.replace("about:blank");
     };
     window.addEventListener("hashchange", show);
     show();

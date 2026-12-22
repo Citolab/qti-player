@@ -205,11 +205,54 @@
           </ol>
           <p class="text-ink/70">Not changed: with two questions <code>TEST_MISSED &lt;= 1</code> is HIGH for both 1/2 and 2/2, so the MID feedback cannot show. That is the test's design, not an error.</p>
           <section>
+            <h3 class="font-semibold text-heading">What is set right now?</h3>
+            <p class="text-ink/60">The settings for navigating and checking as they are in the DOM now, so after anything the page changes. What is not set is dimmed, with QTI's default.</p>
+            <ul id="runtime" class="divide-y divide-line"><li class="py-2 text-sm">The test has not loaded yet.</li></ul>
+          </section>
+          <script>
+            // The runtime settings: qc-test-loaded hands over the qti-assessment-test in the DOM, after the page's own changes to it
+            document.querySelector("qti-test").addEventListener("qc-test-loaded", ({ currentTarget, detail: test }) => {
+              const defaults = { "max-attempts": "1", "show-feedback": "false", "allow-review": "true", "show-solution": "false", "allow-skipping": "true", "validate-responses": "false" };
+              const row = (name, value, unset) => {
+                const li = document.createElement("li");
+                li.className = `flex justify-between gap-4 font-mono text-xs ${unset ? "opacity-50" : "font-semibold"}`;
+                li.append(...[name, unset ? `${value} (default)` : value].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+                return li;
+              };
+              const block = (title, rows) => {
+                const li = document.createElement("li");
+                li.className = "py-2";
+                const list = document.createElement("ul");
+                list.append(...rows);
+                li.append(Object.assign(document.createElement("code"), { className: "text-xs", textContent: title }), list);
+                return li;
+              };
+              const name = (element) => `<${element.localName} identifier="${element.getAttribute("identifier")}">`;
+              const own = (element, names) => names.filter((n) => element.hasAttribute(n)).map((n) => row(n, element.getAttribute(n)));
+              const blocks = [block("<qti-test>", [row("navigate", currentTarget.getAttribute("navigate"))])];
+              for (const part of test.querySelectorAll("qti-test-part")) {
+                const control = part.querySelector(":scope > qti-item-session-control");
+                blocks.push(block(name(part), [
+                  ...own(part, ["navigation-mode", "submission-mode"]),
+                  ...Object.entries(defaults).map(([n, value]) => row(n, control?.getAttribute(n) ?? value, !control?.hasAttribute(n))),
+                ]));
+                // A section or a question may set its own: only what it sets, the rest comes from the level above
+                for (const inner of part.querySelectorAll("qti-item-session-control")) if (inner !== control) blocks.push(block(name(inner.parentElement), own(inner, Object.keys(defaults))));
+                // The elements that steer the route
+                const route = ["qti-pre-condition", "qti-branch-rule"].map((n) => [n, part.querySelectorAll(n).length]).filter(([, count]) => count);
+                if (route.length) blocks.push(block(`${name(part)}: route`, route.map(([n, count]) => row(`<${n}>`, `${count}×`))));
+              }
+              for (const limits of test.querySelectorAll("qti-time-limits")) blocks.push(block(`${name(limits.parentElement)}: qti-time-limits`, own(limits, ["min-time", "max-time", "allow-late-submission"])));
+              document.querySelector("#runtime").replaceChildren(...blocks);
+            });
+          </script>
+          <section>
             <h3 class="font-semibold text-heading">Hooks</h3>
             <p class="text-ink/60">Where the page steps into the components: properties, events and templates from the host API.</p>
             <ul class="divide-y divide-line">
               <li class="py-2"><code class="text-xs font-semibold">qc-test-submitted</code><span class="block text-xs opacity-70">switches the page to the results</span></li>
               <li class="py-2"><code class="text-xs font-semibold">&lt;test-feedback&gt;</code><span class="block text-xs opacity-70">shows the test's own end-of-test feedback (access="atEnd") that matches TEST_RESULT, with the score printed</span></li>
+              <li class="py-2"><code class="text-xs font-semibold">qc-test-loaded</code><span class="block text-xs opacity-70">the settings under "What is set right now?"</span></li>
             </ul>
           </section>
           <section>

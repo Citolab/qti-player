@@ -328,6 +328,60 @@
         <p>Een voorbeeld in de stijl van <a class="text-link underline" href="https://toetsen.wikiwijs.nl/player/4f19076e-9bb1-5886-b549-50e7da41163d/summative">Wikiwijs Toetsen</a> | <a class="text-link underline" href="../../">QTI Player Cookbook</a></p>
       </footer>
 
+      <!-- Over dit voorbeeld: the settings at runtime. What the page does differently from plain QTI is in AFWIJKINGEN.md -->
+      <button class="fixed right-3 top-3 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-[#f6f4fb]" title="Wat laat dit voorbeeld zien?" onclick="document.querySelector('#about').showModal()"><i class="bi bi-question-circle-fill text-base"></i>Over dit voorbeeld</button>
+      <dialog id="about" aria-labelledby="about-title" class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-box bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50">
+        <div class="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6">
+          <div>
+            <h2 id="about-title" class="font-slab text-xl">Wat laat dit voorbeeld zien?</h2>
+            <p class="text-sm opacity-60">De toets van Wikiwijs Toetsen: één keer inleveren, daarna de uitslag.</p>
+          </div>
+          <section>
+            <h3 class="font-semibold">Wat staat er nu aan?</h3>
+            <p class="text-sm opacity-60">De instellingen voor navigeren en nakijken zoals ze nu in de DOM staan, dus na wat de pagina zelf aanpast. Wat niet is gezet, staat er grijs met de standaardwaarde van QTI.</p>
+            <ul id="runtime" class="divide-y divide-line"><li class="py-2 text-sm">De toets is nog niet geladen.</li></ul>
+          </section>
+          <script>
+            // The runtime settings: qc-test-loaded hands over the qti-assessment-test in the DOM, after the page's own changes to it
+            document.querySelector("qti-test").addEventListener("qc-test-loaded", ({ currentTarget, detail: test }) => {
+              const defaults = { "max-attempts": "1", "show-feedback": "false", "allow-review": "true", "show-solution": "false", "allow-skipping": "true", "validate-responses": "false" };
+              const row = (name, value, unset) => {
+                const li = document.createElement("li");
+                li.className = `flex justify-between gap-4 font-mono text-xs ${unset ? "opacity-50" : "font-semibold"}`;
+                li.append(...[name, unset ? `${value} (standaard)` : value].map((text) => Object.assign(document.createElement("span"), { textContent: text })));
+                return li;
+              };
+              const block = (title, rows) => {
+                const li = document.createElement("li");
+                li.className = "py-2";
+                const list = document.createElement("ul");
+                list.append(...rows);
+                li.append(Object.assign(document.createElement("code"), { className: "text-xs", textContent: title }), list);
+                return li;
+              };
+              const name = (element) => `<${element.localName} identifier="${element.getAttribute("identifier")}">`;
+              const own = (element, names) => names.filter((n) => element.hasAttribute(n)).map((n) => row(n, element.getAttribute(n)));
+              const blocks = [block("<qti-test>", [row("navigate", currentTarget.getAttribute("navigate"))])];
+              for (const part of test.querySelectorAll("qti-test-part")) {
+                const control = part.querySelector(":scope > qti-item-session-control");
+                blocks.push(block(name(part), [
+                  ...own(part, ["navigation-mode", "submission-mode"]),
+                  ...Object.entries(defaults).map(([n, value]) => row(n, control?.getAttribute(n) ?? value, !control?.hasAttribute(n))),
+                ]));
+                // A section or a question may set its own: only what it sets, the rest comes from the level above
+                for (const inner of part.querySelectorAll("qti-item-session-control")) if (inner !== control) blocks.push(block(name(inner.parentElement), own(inner, Object.keys(defaults))));
+                // The elements that steer the route
+                const route = ["qti-pre-condition", "qti-branch-rule"].map((n) => [n, part.querySelectorAll(n).length]).filter(([, count]) => count);
+                if (route.length) blocks.push(block(`${name(part)}: route`, route.map(([n, count]) => row(`<${n}>`, `${count}×`))));
+              }
+              for (const limits of test.querySelectorAll("qti-time-limits")) blocks.push(block(`${name(limits.parentElement)}: qti-time-limits`, own(limits, ["min-time", "max-time", "allow-late-submission"])));
+              document.querySelector("#runtime").replaceChildren(...blocks);
+            });
+          </script>
+          <form method="dialog" class="flex items-center justify-between gap-4"><a class="text-sm font-semibold text-link underline" href="https://github.com/Citolab/qti-player/blob/main/examples/wikiwijs-summative/AFWIJKINGEN.md" target="_blank" rel="noopener">Bekijk de afwijkingen op GitHub</a><button class="h-10 cursor-pointer px-3 font-semibold">Sluiten</button></form>
+        </div>
+      </dialog>
+
       <!-- A testing aid: the package with ITEM018 (modal feedback) and every question answered -->
       <button id="load-filled" class="fixed bottom-4 right-4 z-30 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-3.5 text-sm font-semibold text-ink shadow-md hover:bg-[#f6f4fb]" title="Laadt de toets met een extra vraag met modal feedback, alle vragen ingevuld"><i class="bi bi-box-arrow-in-down text-base"></i>Laad ingevulde toets</button>
     </test-navigation>
