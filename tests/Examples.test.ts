@@ -25,6 +25,25 @@ test('the shell shows an example per tab', async () => {
   expect(tabs().find(a => a.getAttribute('aria-current') === 'page')?.dataset.id).toBe('examen')
 })
 
+test('Opslag wissen clears local and session storage and starts the example afresh', async () => {
+  const { doc } = await openPage('index.html#/formatief', '#examples a')
+  const page = () => doc.querySelector('iframe')!.contentDocument
+  const started = () => until(() => page()?.querySelector('test-container')?.shadowRoot?.querySelector('qti-assessment-item'), 'formatief shows no item')
+  await started()
+  const before = page()
+  await until(() => sessionStorage.getItem('formatief'), 'formatief saved no state')
+  localStorage.setItem('left-over', 'x')
+  sessionStorage.setItem('left-over', 'x')
+
+  await pause()
+  doc.querySelector<HTMLButtonElement>('#clear')!.click()
+  await until(() => page() !== before && page()?.querySelector('qti-test'), 'the example did not load again')
+  await started()
+  expect(localStorage.getItem('left-over')).toBeNull()
+  expect(sessionStorage.getItem('left-over')).toBeNull()
+  expect(doc.defaultView!.location.hash).toBe('#/formatief')
+})
+
 test.each(examples)('%s: opens with the first item or section on screen, in its own theme', async id => {
   const { doc } = await openPage(`examples/${id}/index.html`)
   const container = () => doc.querySelector('test-container')!.shadowRoot
