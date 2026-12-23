@@ -29,7 +29,7 @@ The screenshots in both pages' `AFWIJKINGEN.md` (`examples/wikiwijs-*/verschille
 | Toets: a dot for every question passed | stamp over `item.completionStatus` | `list` |
 | Vorige on question 1 goes to Start; Start then has Volgende | stamp and page CSS (`data-started`) | `buttons`, `page` |
 | Toets inleveren asks first | `<dialog>` around `<test-submit>` | the step itself |
-| The candidate grades the open question | QTI: `external-scored="human"`; stamp: `item.graded`; page script: `setOutcomes` | `buttons.grade…`, `marks` |
+| The candidate grades the open question | QTI: `external-scored="human"`; `<test-scoring-buttons>` with the three grades in its template; stamp: `item.graded` | `buttons.grade…`, `marks` |
 | Toets: nothing else opens until it is graded and handed in again | stamp marker and CSS; page script `item.data.finished` | `buttons`, `list` |
 | Answer model | `view="scorer"` on `<qti-test>` | `answerModel` |
 | Marks and the right answer | corrections package: `showCandidateCorrection`, scorer view, `correctResponseMode: 'full'` | `marks`, `answerKey` |

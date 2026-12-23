@@ -56,7 +56,7 @@
     //    what follows (the alert, Nakijken gone once the maximum is reached, Volgende only after a check) is read from the stamp context
     //  - a changed answer must be checked again: the stamp says it changed since the last check (item.changed); the marks go, the alert
     //    goes and Volgende waits, as Wikiwijs does
-    //  - the open question (SCORE external-scored="human", added by transform.js): the candidate grades it, setOutcomes puts the grade in SCORE;
+    //  - the open question (SCORE external-scored="human", added by transform.js): the candidate grades it with test-scoring-buttons, which puts the grade in SCORE;
     //    the stamp says whether it was graded (item.graded: false while it still has to be, also after the answer changed)
     //  - Resultaat ends the practice with submit(): QTI closes every question, which then shows its marks and, next to a wrong answer, the answer key
 
@@ -110,14 +110,6 @@
     // its design is open). The proposal: a cancelable event before response processing; the host calls preventDefault() and hands back
     // the outcomes of its scoring service (detail.respondWith(promise)), and the library applies them and ends the attempt.
     // After it a host listens to qc-item-attempt-ended: the attempt ended and its outcomes are final.
-
-    // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
-    // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so an id kept from that event can still be the previous one.
-    document.addEventListener("click", (e) => {
-      const grade = e.target.closest("[data-grade]");
-      if (!grade) return;
-      test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], grade.dataset.item);
-    });
 
     // The marks show on a checked question that has not changed since (the open question once graded), and on every question in review;
     // the answer key only in review.
@@ -227,18 +219,24 @@
                     <template type="if" if="{{ activeItem.graded !== false && !(activeItem.score > 0) && (activeItem.externalScored == 'human' || !activeItem.optimal) }}">
                       <div class="alert alert-danger only-practice" role="alert"><i class="bi bi-x-lg"></i>Je antwoord is niet goed. Pas je antwoord aan en probeer nog eens.</div>
                     </template>
-                    <template type="if" if="{{ activeItem.externalScored == 'human' }}">
-                      <div class="grading only-practice mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
-                        <p class="w-full">Open vragen kunnen we niet automatisch nakijken. Vergelijk jouw antwoord met het antwoordmodel hierboven.</p>
-                        <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
-                      </div>
-                    </template>
+                    <template type="if" if="{{ activeItem.externalScored == 'human' }}"><span class="can-grade hidden"></span></template>
                   </template>
                 </template>
               </test-stamp>
+              <!-- The candidate's own grade: a click on an input puts its value in the item's SCORE (test-scoring-buttons), and the marks follow it.
+                   Its `scores` counts whole points (0 and 1 here), so the three grades of Wikiwijs are written out. The style shows it while the
+                   stamp above says can-grade. -->
+              <test-scoring-buttons class="only-practice">
+                <template>
+                  <div class="mt-6 flex flex-wrap gap-3" role="radiogroup" aria-labelledby="grade-question">
+                    <p class="w-full">Open vragen kunnen we niet automatisch nakijken. Vergelijk jouw antwoord met het antwoordmodel hierboven.</p>
+                    <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="1" .checked="{{ graded == true && score == 1 }}" ?disabled="{{ disabled }}" />Helemaal juist</label>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="0.5" .checked="{{ graded == true && score == 0.5 }}" ?disabled="{{ disabled }}" />Deels juist</label>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="0" .checked="{{ graded == true && score == 0 }}" ?disabled="{{ disabled }}" />Helemaal onjuist</label>
+                  </div>
+                </template>
+              </test-scoring-buttons>
               <div class="mt-4 flex"><test-end-attempt>Nakijken</test-end-attempt></div>
             </section>
 

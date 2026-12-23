@@ -46,7 +46,7 @@ function parts(doc: Document) {
   }
   const marked = (selector: string, verdict: 'correct' | 'incorrect' | 'partial') => !!item()?.querySelector(selector)?.matches(`:state(candidate-${verdict})`)
   const grade = (label: string) =>
-    until(() => Array.from(doc.querySelectorAll<HTMLElement>('#state [data-grade]')).find(b => b.textContent === label), `no "${label}"`)
+    until(() => Array.from(doc.querySelectorAll<HTMLElement>('test-scoring-buttons label')).find(b => b.textContent?.trim() === label && b.checkVisibility()), `no "${label}"`)
   /** A button of the page on the question, by its words. */
   const button = (label: string) => Array.from(doc.querySelectorAll<HTMLButtonElement>('nav.only-item button')).find(b => b.textContent === label)
   return { button, doc, win, qtiTest, current, item, style, view, alert, icon, link, click, open, choose, marked, grade }

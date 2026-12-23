@@ -65,9 +65,11 @@ html[data-view="item"] .nav-row.is-active, html[data-view="start"] .nav-start, h
 .alert-warning { background: #fdf6e3; } .alert-warning i { color: #b7791f; }
 .alert-danger { background: #fdf2f2; } .alert-danger i { color: #e60000; }
 .alert-info { background: #f2f8fc; } .alert-info i { color: #007ac3; }
-/* The open question: the candidate grades the answer after Nakijken; the chosen grade is pressed */
-.grade { background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
-.grade:hover { background: #e2def0; } .grade[aria-pressed="true"] { border-color: var(--qc-color-primary); } .grade[aria-pressed="true"]::before { content: "✓"; margin-right: 0.5rem; }
+/* The open question: the candidate grades the answer after Nakijken; the chosen grade is checked (can-grade: a marker from the stamp) */
+test-scoring-buttons { display: none; } body:has(.can-grade) test-scoring-buttons { display: block; }
+.grade { position: relative; background: #edecf6; border: 2px solid #edecf6; border-radius: 0.25rem; padding: 0.375rem 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 3px 0 rgb(88 29 112 / 0.2); }
+.grade:hover { background: #e2def0; } .grade:has(:checked) { border-color: var(--qc-color-primary); } .grade:has(:checked)::before { content: "✓"; margin-right: 0.5rem; }
+.grade:has(:focus-visible) { outline: 2px solid var(--qc-color-primary); outline-offset: 2px; }
 /* Nakijken is gone once the answer is right (or graded by the candidate); Volgende waits until the question is checked (and checked
    again after a change) and, for the open question, graded. In review (after Resultaat) nothing is checked any more. */
 body:has(.hide-check) test-end-attempt, html[data-review] test-end-attempt { display: none; }
