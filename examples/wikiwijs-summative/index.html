@@ -121,14 +121,6 @@
     let handedIn = false;
     test.addEventListener("qc-test-part-submitted", () => { handedIn = true; $("#hand-in").close(); });
 
-    // The open question: the candidate's own grade goes into the item's SCORE (MAXSCORE is 1); the marks follow it (qti-components Q-54)
-    // The button says which question it grades: after a navigation the new question is on screen before qc-test-navigated is sent, so an id kept from that event can still be the previous one.
-    document.addEventListener("click", (e) => {
-      const grade = e.target.closest("[data-grade]");
-      if (!grade) return;
-      test.setOutcomes([{ identifier: "SCORE", value: grade.dataset.grade }], grade.dataset.item);
-    });
-
     // After hand-in every question shows its marks and, next to a wrong answer, the answer key. The state stamp says when:
     // activeTestpart.submitted. The questions lock by themselves: handing in a simultaneous part closes them (QTI), also after a reload.
     let marks;
@@ -225,17 +217,23 @@
                   <template type="if" if="{{ activeItem.index == activeTestpart.items.length }}"><span class="is-last hidden"></span></template>
                   <template type="if" if="{{ activeTestpart.submitted && !activeItem.data.finished }}">
                     <span class="grading hidden"></span>
-                    <template type="if" if="{{ activeItem.externalScored == 'human' }}">
-                      <div class="mt-6 flex flex-wrap gap-3" role="group" aria-labelledby="grade-question">
-                        <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="1" aria-pressed="{{ activeItem.graded == true && activeItem.score == 1 }}">Helemaal juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0.5" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0.5 }}">Deels juist</button>
-                        <button class="grade" data-item="{{ activeItem.instance }}" data-grade="0" aria-pressed="{{ activeItem.graded == true && activeItem.score == 0 }}">Helemaal onjuist</button>
-                      </div>
-                    </template>
+                    <template type="if" if="{{ activeItem.externalScored == 'human' }}"><span class="can-grade hidden"></span></template>
                   </template>
                 </template>
               </test-stamp>
+              <!-- The candidate's own grade: a click on an input puts its value in the item's SCORE (test-scoring-buttons), and the marks follow it.
+                   Its `scores` counts whole points (0 and 1 here), so the three grades of Wikiwijs are written out. The style shows it while the
+                   stamp above says can-grade. -->
+              <test-scoring-buttons>
+                <template>
+                  <div class="mt-6 flex flex-wrap gap-3" role="radiogroup" aria-labelledby="grade-question">
+                    <p id="grade-question" class="w-full font-bold">Is het antwoord dat je hebt gegeven juist of onjuist?</p>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="1" .checked="{{ graded == true && score == 1 }}" ?disabled="{{ disabled }}" />Helemaal juist</label>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="0.5" .checked="{{ graded == true && score == 0.5 }}" ?disabled="{{ disabled }}" />Deels juist</label>
+                    <label class="grade"><input type="radio" name="grade" class="sr-only" value="0" .checked="{{ graded == true && score == 0 }}" ?disabled="{{ disabled }}" />Helemaal onjuist</label>
+                  </div>
+                </template>
+              </test-scoring-buttons>
             </section>
 
             <section class="only-resultaat flex flex-col items-start">

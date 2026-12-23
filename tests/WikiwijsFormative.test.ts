@@ -155,7 +155,7 @@ test('wikiwijs: the candidate grades the open question, and the marks follow the
   await w.check()
 
   // Not graded yet: no verdict, Volgende waits for the grade, Nakijken has made way for the grading
-  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('#state [data-grade]')).find(b => b.textContent === label), `no "${label}"`)
+  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('test-scoring-buttons label')).find(b => b.textContent?.trim() === label && b.checkVisibility()), `no "${label}"`)
   await grade('Helemaal juist')
   expect(w.alert()).toBe('')
   expect(w.nextLocked()).toBe(true)
@@ -172,7 +172,7 @@ test('wikiwijs: the candidate grades the open question, and the marks follow the
   await w.click(await grade('Helemaal juist'))
   await settle(() => expect(w.alert()).toContain('Goed gedaan!'))
   await settle(() => expect(w.marked(essay, 'correct')).toBe(true))
-  expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('true')
+  expect((await grade('Helemaal juist')).querySelector('input')!.checked).toBe(true)
 })
 
 test('wikiwijs: Resultaat ends the practice; a wrong question shows locked, marked, with the answer key', async () => {
@@ -229,7 +229,7 @@ test('wikiwijs: an answer, Nakijken and a grade before qc-test-navigated count f
     textarea.value = text
     textarea.dispatchEvent(new Event('change', { bubbles: true }))
   }
-  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('#state [data-grade]')).find(b => b.textContent === label), `no "${label}"`)
+  const grade = (label: string) => until(() => Array.from(w.doc.querySelectorAll<HTMLElement>('test-scoring-buttons label')).find(b => b.textContent?.trim() === label && b.checkVisibility()), `no "${label}"`)
   answer('Zon en wind vullen elkaar aan.')
   await w.check()
   await w.click(await grade('Helemaal juist'))
@@ -240,7 +240,7 @@ test('wikiwijs: an answer, Nakijken and a grade before qc-test-navigated count f
   answer('Als het niet waait, schijnt vaak de zon.')
   await settle(() => expect(w.nextLocked(), 'changed since the check').toBe(true))
   await w.check()
-  expect((await grade('Helemaal juist')).getAttribute('aria-pressed')).toBe('false')
+  expect((await grade('Helemaal juist')).querySelector('input')!.checked).toBe(false)
 })
 
 test('wikiwijs: after a reload a changed answer still waits for Nakijken and an ungraded open question for its grade', async () => {

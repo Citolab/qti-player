@@ -109,7 +109,8 @@ export class Player {
   /** The button with these words that is on screen. */
   button(name: Button) {
     const label = BUTTONS[name]
-    const tags = 'button, test-item-link, test-prev, test-next, test-end-attempt, test-submit'
+    // the grades are radio buttons in a label on our page, buttons on Wikiwijs
+    const tags = 'button, label.grade, test-item-link, test-prev, test-next, test-end-attempt, test-submit'
     // a test button of qti-components is an element around its own button: the outermost is the control
     return this.main.locator(tags).filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).locator('visible=true').first()
   }
